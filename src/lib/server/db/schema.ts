@@ -12,6 +12,7 @@ import {
 import { relations, type InferSelectModel } from 'drizzle-orm';
 
 export type User = InferSelectModel<typeof user>;
+export type Passkey = InferSelectModel<typeof passkey>;
 export type Route = InferSelectModel<typeof route>;
 export type RouteGroup = InferSelectModel<typeof routeGroup>;
 export type Trip = InferSelectModel<typeof trip>;
@@ -66,8 +67,39 @@ export const verification = pgTable('verification', {
 	updatedAt: timestamp('updatedAt')
 });
 
+export const passkey = pgTable(
+	'passkey',
+	{
+		id: text('id').primaryKey(),
+		name: text('name'),
+		publicKey: text('publicKey').notNull(),
+		userId: text('userId')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		credentialID: text('credentialID').notNull(),
+		counter: integer('counter').notNull(),
+		deviceType: text('deviceType').notNull(),
+		backedUp: boolean('backedUp').notNull(),
+		transports: text('transports'),
+		createdAt: timestamp('createdAt'),
+		aaguid: text('aaguid')
+	},
+	(t) => [
+		index('passkey_userId_idx').on(t.userId),
+		index('passkey_credentialID_idx').on(t.credentialID)
+	]
+);
+
+export const passkeyRelations = relations(passkey, ({ one }) => ({
+	user: one(user, {
+		fields: [passkey.userId],
+		references: [user.id]
+	})
+}));
+
 export const userRelations = relations(user, ({ many }) => ({
-	routes: many(route)
+	routes: many(route),
+	passkeys: many(passkey)
 }));
 
 export const route = pgTable(

@@ -50,6 +50,13 @@
 			"when": 1797017609847,
 			"tag": "0006_add_route_stop_radius",
 			"breakpoints": true
+		},
+		{
+			"idx": 7,
+			"version": "7",
+			"when": 1797030842521,
+			"tag": "0007_add_passkey_table",
+			"breakpoints": true
 		}
 	]
 }
