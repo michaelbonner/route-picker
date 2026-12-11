@@ -77,6 +77,7 @@ export const route = pgTable(
 		name: text('name').notNull(),
 		stopLatitude: doublePrecision('stopLatitude'),
 		stopLongitude: doublePrecision('stopLongitude'),
+		stopRadius: integer('stopRadius').default(30).notNull(),
 		userId: text('userId')
 			.notNull()
 			.references(() => user.id, { onDelete: 'restrict', onUpdate: 'cascade' }),

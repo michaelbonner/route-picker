@@ -1,16 +1,18 @@
 <script lang="ts">
-	import { pointFromLocation, type Point } from '#lib/geo.js';
+	import { DEFAULT_STOP_RADIUS_METERS, pointFromLocation, type Point } from '#lib/geo.js';
 	import type { Trip } from '#lib/server/db/schema.js';
 
 	interface Props {
 		trips: Trip[];
 		pin: Point | null;
+		radius?: number;
 		onselect: (point: Point) => void;
 	}
-	let { trips, pin, onselect }: Props = $props();
+	let { trips, pin, radius = DEFAULT_STOP_RADIUS_METERS, onselect }: Props = $props();
 	let container = $state<HTMLDivElement>();
 	let map = $state.raw<import('leaflet').Map>();
 	let marker: import('leaflet').Marker | undefined;
+	let radiusCircle: import('leaflet').Circle | undefined;
 
 	$effect(() => {
 		if (!container) return;
@@ -31,7 +33,7 @@
 			const initial = pin ?? endpoints[0];
 			map = L.map(container).setView(
 				initial ? [initial.latitude, initial.longitude] : [0, 0],
-				initial ? 14 : 2
+				initial ? 16 : 2
 			);
 			L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 				attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -50,7 +52,7 @@
 			);
 			if (!initial && navigator.geolocation)
 				navigator.geolocation.getCurrentPosition((position) => {
-					if (!cancelled) map?.setView([position.coords.latitude, position.coords.longitude], 14);
+					if (!cancelled) map?.setView([position.coords.latitude, position.coords.longitude], 16);
 				});
 		};
 		setup();
@@ -59,21 +61,35 @@
 			map?.remove();
 			map = undefined;
 			marker = undefined;
+			radiusCircle = undefined;
 		};
 	});
 
 	$effect(() => {
 		if (!map) return;
 		const selectedPin = pin;
+		const selectedRadius = radius;
 		const L = import('leaflet');
-		L.then(({ marker: createMarker }) => {
+		L.then(({ circle, marker: createMarker }) => {
 			if (!map) return;
 			if (marker) {
 				marker.remove();
 				marker = undefined;
 			}
-			if (selectedPin)
+			if (radiusCircle) {
+				radiusCircle.remove();
+				radiusCircle = undefined;
+			}
+			if (selectedPin) {
 				marker = createMarker([selectedPin.latitude, selectedPin.longitude]).addTo(map);
+				radiusCircle = circle([selectedPin.latitude, selectedPin.longitude], {
+					radius: selectedRadius,
+					color: '#2563eb',
+					fillColor: '#3b82f6',
+					fillOpacity: 0.15,
+					weight: 2
+				}).addTo(map);
+			}
 		});
 	});
 </script>

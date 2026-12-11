@@ -2,7 +2,7 @@ import { browser } from '$app/env';
 import { invalidateAll } from '$app/navigation';
 import { postAction } from '#lib/actions.js';
 import type { Location } from '#lib/types.js';
-import { advanceArrival, type Point } from '#lib/geo.js';
+import { advanceArrival, DEFAULT_STOP_RADIUS_METERS, type Point } from '#lib/geo.js';
 
 export interface ActiveTrip {
 	routeId: number;
@@ -14,6 +14,7 @@ export interface ActiveTrip {
 	endLocation: Location | null;
 	path: Location[];
 	stopPin: Point | null;
+	stopRadius?: number;
 	hasLeftStopArea: boolean;
 }
 
@@ -100,7 +101,12 @@ class TripTimers {
 		return this.savingIds.includes(routeId);
 	}
 
-	start(routeId: number, routeName: string, stopPin: Point | null = null) {
+	start(
+		routeId: number,
+		routeName: string,
+		stopPin: Point | null = null,
+		stopRadius: number = DEFAULT_STOP_RADIUS_METERS
+	) {
 		if (this.get(routeId)) return;
 
 		this.now = Date.now();
@@ -113,6 +119,7 @@ class TripTimers {
 			endLocation: null,
 			path: [],
 			stopPin,
+			stopRadius,
 			hasLeftStopArea: false
 		});
 		delete this.errors[routeId];
@@ -224,7 +231,8 @@ class TripTimers {
 				shouldStop: false
 			},
 			location,
-			trip.stopPin
+			trip.stopPin,
+			trip.stopRadius ?? DEFAULT_STOP_RADIUS_METERS
 		);
 		trip.hasLeftStopArea = progress.hasLeft;
 		if (progress.shouldStop) this.stop(trip.routeId, location);

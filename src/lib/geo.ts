@@ -52,10 +52,25 @@ export const endpointOffsets = <T>(entries: T[], pick: (entry: T) => unknown) =>
 export const formatDistance = (meters: number) =>
 	meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
 
-export const isUsableFix = (location: Location) =>
+export const STOP_RADIUS_OPTIONS = [10, 30, 50, 100] as const;
+export type StopRadius = (typeof STOP_RADIUS_OPTIONS)[number];
+export const DEFAULT_STOP_RADIUS_METERS: StopRadius = 30;
+const MAX_DEPARTURE_ACCURACY_METERS = 75;
+
+export const isStopRadius = (value: number): value is StopRadius =>
+	(STOP_RADIUS_OPTIONS as readonly number[]).includes(value);
+
+export const departureRadiusFor = (stopRadius: number) => Math.max(stopRadius * 2.5, 50);
+
+export const maxAccuracyFor = (stopRadius: number) => Math.min(Math.max(stopRadius, 15), 75);
+
+export const isUsableFix = (
+	location: Location,
+	maxAccuracy: number = maxAccuracyFor(DEFAULT_STOP_RADIUS_METERS)
+) =>
 	pointFromLocation(location) !== null &&
 	Number.isFinite(location.coords.accuracy) &&
-	location.coords.accuracy <= 75 &&
+	location.coords.accuracy <= maxAccuracy &&
 	Date.now() - location.timestamp <= 15000;
 
 export interface ArrivalProgress {
@@ -67,13 +82,17 @@ export interface ArrivalProgress {
 export const advanceArrival = (
 	progress: ArrivalProgress,
 	location: Location,
-	pin: Point
+	pin: Point,
+	stopRadius: number = DEFAULT_STOP_RADIUS_METERS
 ): ArrivalProgress => {
 	const point = pointFromLocation(location);
-	if (!point || !isUsableFix(location)) return progress;
+	if (!point || !isUsableFix(location, MAX_DEPARTURE_ACCURACY_METERS)) return progress;
 	const distance = distanceMeters(point, pin);
-	if (distance > 150) return { hasLeft: true, insideFixes: 0, shouldStop: false };
-	if (!progress.hasLeft || distance > 75) return { ...progress, insideFixes: 0, shouldStop: false };
+	if (distance > departureRadiusFor(stopRadius))
+		return { hasLeft: true, insideFixes: 0, shouldStop: false };
+	if (location.coords.accuracy > maxAccuracyFor(stopRadius)) return progress;
+	if (!progress.hasLeft || distance > stopRadius)
+		return { ...progress, insideFixes: 0, shouldStop: false };
 	const insideFixes = progress.insideFixes + 1;
 	return { hasLeft: true, insideFixes, shouldStop: insideFixes >= 2 };
 };
