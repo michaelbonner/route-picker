@@ -1,15 +1,16 @@
 <script lang="ts">
 	import { formatClock } from '#lib/stats.js';
 	import { tripTimers } from '#lib/trip-timer.svelte.js';
-	import type { Point } from '#lib/geo.js';
+	import { DEFAULT_STOP_RADIUS_METERS, type Point } from '#lib/geo.js';
 
 	interface Props {
 		routeId: number;
 		routeName: string;
 		stopPin: Point | null;
+		stopRadius?: number;
 	}
 
-	const { routeId, routeName, stopPin }: Props = $props();
+	const { routeId, routeName, stopPin, stopRadius = DEFAULT_STOP_RADIUS_METERS }: Props = $props();
 
 	const trip = $derived(tripTimers.get(routeId));
 	const isRunning = $derived(trip?.endTime === null);
@@ -26,7 +27,7 @@
 	<button
 		type="button"
 		class="flex h-16 w-full items-center justify-center gap-2 rounded-xl bg-teal-600 text-lg font-semibold text-white shadow-sm transition hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 active:scale-[0.99]"
-		onclick={() => tripTimers.start(routeId, routeName, stopPin)}
+		onclick={() => tripTimers.start(routeId, routeName, stopPin, stopRadius)}
 	>
 		<svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
 			<path

@@ -14,6 +14,7 @@ describe('RouteCard editing functionality', () => {
 		name: 'Test Route',
 		stopLatitude: null,
 		stopLongitude: null,
+		stopRadius: 30,
 		userId: '1',
 		routeGroupId: null,
 		createdAt: new Date(),

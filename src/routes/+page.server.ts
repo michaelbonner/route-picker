@@ -1,3 +1,4 @@
+import { isStopRadius } from '#lib/geo.js';
 import { db } from '#lib/server/db/index.js';
 import { route, routeGroup, trip, user } from '#lib/server/db/schema.js';
 import { fail } from '@sveltejs/kit';
@@ -155,11 +156,25 @@ export const actions = {
 		const clear = data.get('clear') === 'true';
 		const latitudeRaw = data.get('latitude');
 		const longitudeRaw = data.get('longitude');
-		const latitude = Number(latitudeRaw);
-		const longitude = Number(longitudeRaw);
-		if (
-			!clear &&
-			(typeof latitudeRaw !== 'string' ||
+		const radiusRaw = data.get('radius');
+		const hasCoords = latitudeRaw != null || longitudeRaw != null;
+		const hasRadius = radiusRaw != null;
+		if (!clear && !hasCoords && !hasRadius) return { success: false };
+
+		const updates: {
+			stopLatitude?: number | null;
+			stopLongitude?: number | null;
+			stopRadius?: number;
+		} = {};
+
+		if (clear) {
+			updates.stopLatitude = null;
+			updates.stopLongitude = null;
+		} else if (hasCoords) {
+			const latitude = Number(latitudeRaw);
+			const longitude = Number(longitudeRaw);
+			if (
+				typeof latitudeRaw !== 'string' ||
 				latitudeRaw === '' ||
 				typeof longitudeRaw !== 'string' ||
 				longitudeRaw === '' ||
@@ -168,15 +183,23 @@ export const actions = {
 				latitude > 90 ||
 				!Number.isFinite(longitude) ||
 				longitude < -180 ||
-				longitude > 180)
-		)
-			return { success: false };
+				longitude > 180
+			)
+				return { success: false };
+			updates.stopLatitude = latitude;
+			updates.stopLongitude = longitude;
+		}
+
+		if (hasRadius) {
+			const radius = Number(radiusRaw);
+			if (typeof radiusRaw !== 'string' || radiusRaw === '' || !isStopRadius(radius))
+				return { success: false };
+			updates.stopRadius = radius;
+		}
+
 		const updated = await db
 			.update(route)
-			.set({
-				stopLatitude: clear ? null : latitude,
-				stopLongitude: clear ? null : longitude
-			})
+			.set(updates)
 			.where(and(eq(route.id, routeId), eq(route.userId, userId)))
 			.returning({ id: route.id });
 		return { success: updated.length > 0 };

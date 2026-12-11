@@ -9,6 +9,7 @@ describe('RouteCard basic functionality', () => {
 		name: 'Test Route',
 		stopLatitude: null,
 		stopLongitude: null,
+		stopRadius: 30,
 		userId: '1',
 		routeGroupId: null,
 		trips: [],

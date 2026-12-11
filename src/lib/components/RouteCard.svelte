@@ -5,7 +5,14 @@
 	import Timer from '#lib/components/Timer.svelte';
 	import TripMap from '#lib/components/TripMap.svelte';
 	import StopPinMap from '#lib/components/StopPinMap.svelte';
-	import { endpointOffsets, formatDistance, type Point } from '#lib/geo.js';
+	import {
+		DEFAULT_STOP_RADIUS_METERS,
+		endpointOffsets,
+		formatDistance,
+		STOP_RADIUS_OPTIONS,
+		type Point,
+		type StopRadius
+	} from '#lib/geo.js';
 	import type { Route, RouteGroup, Trip } from '#lib/server/db/schema.js';
 	import { formatDuration, formatTripDate, getRouteStats, tripSeconds } from '#lib/stats.js';
 	import type { Location } from '#lib/types.js';
@@ -68,18 +75,32 @@
 					longitude: route.stopLongitude
 				}
 	);
+	const stopRadius = $derived(route.stopRadius ?? DEFAULT_STOP_RADIUS_METERS);
 	const setStopPin = async (point: Point | null) => {
 		if (savingPin) return;
 		savingPin = true;
 		pinError = '';
 		const saved = await postAction('setStopPin', {
 			routeId: route.id,
-			...(point ? point : { clear: 'true' })
+			...(point ? { ...point, radius: stopRadius } : { clear: 'true' })
 		});
 		if (saved) {
 			route.stopLatitude = point?.latitude ?? null;
 			route.stopLongitude = point?.longitude ?? null;
 		} else pinError = 'Could not save the stop pin. Try again.';
+		savingPin = false;
+	};
+	const setStopRadius = async (radius: StopRadius) => {
+		if (savingPin || radius === stopRadius) return;
+		savingPin = true;
+		pinError = '';
+		const saved = await postAction('setStopPin', {
+			routeId: route.id,
+			radius
+		});
+		if (saved) {
+			route.stopRadius = radius;
+		} else pinError = 'Could not save the stop radius. Try again.';
 		savingPin = false;
 	};
 
@@ -450,14 +471,16 @@
 		</p>
 	{/if}
 
-	<Timer routeId={route.id} routeName={route.name} {stopPin} />
+	<Timer routeId={route.id} routeName={route.name} {stopPin} {stopRadius} />
 
 	<div class="rounded-xl border border-slate-200 p-3">
 		<div class="flex items-center justify-between gap-2">
 			<div>
 				<p class="text-sm font-semibold text-slate-900">Auto-stop location</p>
 				<p class="text-xs text-slate-600">
-					{stopPin ? 'Pin set for new trips' : 'Stop the timer when you reach a pin'}
+					{stopPin
+						? `Pin set (${stopRadius} m radius) for new trips`
+						: 'Stop the timer when you reach a pin'}
 				</p>
 			</div>
 			<button
@@ -471,11 +494,41 @@
 		</div>
 		{#if isPinOpen}
 			<p class="mt-3 text-xs text-slate-600">
-				Tap the destination on the map. Red dots show earlier trip ends. Auto-stop works while this
-				page receives location updates.
+				Tap the destination on the map. The blue circle shows the {stopRadius} m auto-stop area, and red
+				dots show earlier trip ends. Auto-stop works while this page receives location updates.
 			</p>
-			<div class="mt-2"><StopPinMap trips={route.trips} pin={stopPin} onselect={setStopPin} /></div>
-			{#if savingPin}<p class="mt-2 text-sm text-slate-600" role="status">Saving pin…</p>{/if}
+			<div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+				<span class="text-xs font-medium text-slate-700">Stop radius</span>
+				<div
+					class="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5"
+					role="group"
+					aria-label="Auto-stop radius"
+				>
+					{#each STOP_RADIUS_OPTIONS as option (option)}
+						<button
+							type="button"
+							class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors {stopRadius ===
+							option
+								? 'bg-slate-900 text-white'
+								: 'text-slate-700 hover:bg-white'}"
+							aria-pressed={stopRadius === option}
+							disabled={savingPin}
+							onclick={() => setStopRadius(option)}
+						>
+							{option} m
+						</button>
+					{/each}
+				</div>
+			</div>
+			{#if stopRadius === 10}
+				<p class="mt-1.5 text-xs text-slate-500">
+					10 m requires a strong GPS signal and may not trigger under heavy cover or indoors.
+				</p>
+			{/if}
+			<div class="mt-2">
+				<StopPinMap trips={route.trips} pin={stopPin} radius={stopRadius} onselect={setStopPin} />
+			</div>
+			{#if savingPin}<p class="mt-2 text-sm text-slate-600" role="status">Saving…</p>{/if}
 			{#if stopPin}<button
 					type="button"
 					class="mt-2 text-sm font-medium text-red-700"

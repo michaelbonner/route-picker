@@ -1,0 +1,1 @@
+ALTER TABLE "route" ADD COLUMN "stopRadius" integer DEFAULT 30 NOT NULL;
