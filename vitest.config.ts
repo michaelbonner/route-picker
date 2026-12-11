@@ -21,12 +21,9 @@ export default defineConfig({
 					name: 'client',
 					environment: 'happy-dom',
 					include: ['src/**/*.svelte.test.ts'],
-					// These older suites predate this project and still fail because they post
+					// This older suite predates this project and still fails because it posts
 					// through SvelteKit's `deserialize` without its transport initialised.
-					exclude: [
-						'src/lib/components/RouteCard.svelte.test.ts',
-						'src/lib/components/RouteCard.simple.svelte.test.ts'
-					],
+					exclude: ['src/lib/components/RouteCard.svelte.test.ts'],
 					setupFiles: ['./vitest-setup-client.ts']
 				}
 			}
