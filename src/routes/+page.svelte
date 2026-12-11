@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { authClient } from '#lib/auth-client.js';
+	import { isPasskeySupported, performPasskeySignIn } from '#lib/passkey.js';
 	import RouteGroup from '#lib/components/RouteGroup.svelte';
 	import RouteSection from '#lib/components/RouteSection.svelte';
 	import whichRouteIsFaster from '#lib/images/car-route.svg';
@@ -21,6 +24,13 @@
 	let newGroupName = $state('');
 	let isCreatingRoute = $state(false);
 	let isCreatingGroup = $state(false);
+	let isSigningInWithPasskey = $state(false);
+	let passkeyError = $state<string | null>(null);
+	let passkeySupported = $state(true);
+
+	onMount(() => {
+		passkeySupported = isPasskeySupported();
+	});
 
 	// Trims the named field, skips empty submissions and clears the input on success.
 	const submitName =
@@ -47,9 +57,26 @@
 		};
 
 	const signIn = async () => {
+		passkeyError = null;
 		await authClient.signIn.social({
 			provider: 'google'
 		});
+	};
+
+	const signInWithPasskey = async () => {
+		if (isSigningInWithPasskey) return;
+		passkeyError = null;
+		isSigningInWithPasskey = true;
+		try {
+			const result = await performPasskeySignIn(() => authClient.signIn.passkey());
+			if (result.ok) {
+				await invalidateAll();
+			} else {
+				passkeyError = result.error;
+			}
+		} finally {
+			isSigningInWithPasskey = false;
+		}
 	};
 
 	const steps = [
@@ -213,7 +240,7 @@
 					Time the routes you actually drive, and let the averages settle it. It's just saveable
 					timers — the most boring, most honest way to find your fastest commute.
 				</p>
-				<div class="mt-8 flex flex-wrap items-center gap-4">
+				<div class="mt-8 flex flex-wrap items-center gap-3">
 					<button
 						type="button"
 						class="inline-flex items-center gap-3 rounded-xl bg-slate-900 px-6 py-3.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-slate-800"
@@ -239,7 +266,39 @@
 						</svg>
 						Sign in with Google to start
 					</button>
+					{#if passkeySupported}
+						<button
+							type="button"
+							class="inline-flex items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-5 py-3.5 text-base font-semibold text-slate-800 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-40"
+							onclick={signInWithPasskey}
+							disabled={isSigningInWithPasskey}
+						>
+							<svg
+								class="size-5 text-slate-600"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								aria-hidden="true"
+							>
+								<circle cx="7.5" cy="15.5" r="5.5" />
+								<path d="m21 2-9.6 9.6" />
+								<path d="m15.5 7.5 3 3L22 7l-3-3" />
+							</svg>
+							{isSigningInWithPasskey ? 'Signing in…' : 'Sign in with passkey'}
+						</button>
+					{/if}
 				</div>
+				{#if passkeyError}
+					<p
+						role="alert"
+						class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+					>
+						{passkeyError}
+					</p>
+				{/if}
 			</div>
 			<img
 				class="mx-auto w-full max-w-sm"

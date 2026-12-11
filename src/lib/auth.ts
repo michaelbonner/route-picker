@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { passkey } from '@better-auth/passkey';
 import { db } from '#lib/server/db/index.js';
 // Declared as dynamic in src/env.ts so they're read at container start, never
 // inlined into the published image.
@@ -17,5 +18,5 @@ export const auth = betterAuth({
 		github: { clientId: GITHUB_ID, clientSecret: GITHUB_SECRET, overrideUserInfoOnSignIn: true },
 		google: { clientId: GOOGLE_ID, clientSecret: GOOGLE_SECRET, overrideUserInfoOnSignIn: true }
 	},
-	plugins: [sveltekitCookies(getRequestEvent)]
+	plugins: [passkey({ rpName: 'Which Route Is Faster' }), sveltekitCookies(getRequestEvent)]
 });
