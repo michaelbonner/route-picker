@@ -67,7 +67,10 @@
 	const stats = $derived(getRouteStats(route.trips));
 	const starts = $derived(endpointOffsets(route.trips, (trip) => trip.startLocation));
 	const ends = $derived(endpointOffsets(route.trips, (trip) => trip.endLocation));
-	const stopPin = $derived(
+	// Route data comes from the page load and is not deeply reactive, so mutating
+	// `route` does nothing. These deriveds are overwritten locally after a save for
+	// instant feedback, then reset from `route` when the invalidated page data reloads.
+	let stopPin = $derived<Point | null>(
 		route.stopLatitude === null || route.stopLongitude === null
 			? null
 			: {
@@ -75,7 +78,7 @@
 					longitude: route.stopLongitude
 				}
 	);
-	const stopRadius = $derived(route.stopRadius ?? DEFAULT_STOP_RADIUS_METERS);
+	let stopRadius = $derived(route.stopRadius ?? DEFAULT_STOP_RADIUS_METERS);
 	const setStopPin = async (point: Point | null) => {
 		if (savingPin) return;
 		savingPin = true;
@@ -84,11 +87,11 @@
 			routeId: route.id,
 			...(point ? { ...point, radius: stopRadius } : { clear: 'true' })
 		});
-		if (saved) {
-			route.stopLatitude = point?.latitude ?? null;
-			route.stopLongitude = point?.longitude ?? null;
-		} else pinError = 'Could not save the stop pin. Try again.';
+		if (saved) stopPin = point;
+		else pinError = 'Could not save the stop pin. Try again.';
 		savingPin = false;
+		// Refresh page data so a remounted card (e.g. after collapsing its section) sees the save.
+		if (saved) void invalidateAll();
 	};
 	const setStopRadius = async (radius: StopRadius) => {
 		if (savingPin || radius === stopRadius) return;
@@ -98,10 +101,10 @@
 			routeId: route.id,
 			radius
 		});
-		if (saved) {
-			route.stopRadius = radius;
-		} else pinError = 'Could not save the stop radius. Try again.';
+		if (saved) stopRadius = radius;
+		else pinError = 'Could not save the stop radius. Try again.';
 		savingPin = false;
+		if (saved) void invalidateAll();
 	};
 
 	const deleteRoute = async () => {
