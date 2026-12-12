@@ -1,10 +1,13 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { authClient } from '#lib/auth-client.js';
+	import { buildDriveOptions, type DriveNowStep } from '#lib/drive-now.js';
 	import { isPasskeySupported, performPasskeySignIn } from '#lib/passkey.js';
+	import DriveNow from '#lib/components/DriveNow.svelte';
 	import RouteGroup from '#lib/components/RouteGroup.svelte';
 	import RouteSection from '#lib/components/RouteSection.svelte';
 	import whichRouteIsFaster from '#lib/images/car-route.svg';
@@ -19,6 +22,50 @@
 	const { data } = $props();
 	const routes = $derived(data.routes);
 	const groups = $derived(data.groups || []);
+
+	// "Drive now" is shallow-routed so the phone's back button steps back through it. Anything
+	// that reloads page data while it's open must use refreshAll: invalidateAll resets page.state.
+	const driveOptions = $derived(buildDriveOptions(groups, routes));
+	const driveNow = $derived(page.state.driveNow);
+
+	let driveNowButton = $state<HTMLButtonElement>();
+
+	// History navigation is async, so a double tap on a bumpy phone mount could fire twice
+	// before the first one lands. Ignore further taps until `page.state` changes.
+	let isNavigating = false;
+	$effect(() => {
+		void driveNow;
+		isNavigating = false;
+	});
+	const navigateOnce = (go: () => void) => {
+		if (isNavigating) return;
+		isNavigating = true;
+		go();
+	};
+
+	const setDriveNow = (state: App.PageState, replace = false) =>
+		goto(resolve('/'), { shallow: true, state, replace });
+
+	const openDriveNow = () => navigateOnce(() => setDriveNow({ driveNow: { depth: 1 } }));
+	const selectDriveStep = (next: { group: string; route?: number; from: DriveNowStep }) =>
+		navigateOnce(() => setDriveNow({ driveNow: { ...next, depth: (driveNow?.depth ?? 0) + 1 } }));
+	const backDriveNow = () => navigateOnce(() => history.back());
+	const exitDriveNow = () =>
+		navigateOnce(() => {
+			const depth = driveNow?.depth ?? 1;
+			// Fewer entries behind us than we pushed (e.g. a restored tab) would make
+			// history.go a silent no-op, so just clear the state in place.
+			if (history.length <= depth) setDriveNow({}, true);
+			else history.go(-depth);
+		});
+
+	// Put focus back on the button that opened the flow once it closes.
+	let wasDriving = false;
+	$effect(() => {
+		const isDriving = driveNow !== undefined;
+		if (wasDriving && !isDriving) void tick().then(() => driveNowButton?.focus());
+		wasDriving = isDriving;
+	});
 
 	let newRouteName = $state('');
 	let newGroupName = $state('');
@@ -169,8 +216,35 @@
 				{/each}
 			</ol>
 		</section>
+	{:else if driveNow && driveOptions.length > 0}
+		<DriveNow
+			options={driveOptions}
+			selection={driveNow}
+			onselect={selectDriveStep}
+			onback={backDriveNow}
+			onexit={exitDriveNow}
+		/>
 	{:else}
 		<div class="grid gap-6">
+			{#if driveOptions.length > 0}
+				<button
+					type="button"
+					class="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-teal-700 px-5 py-4 text-left text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 active:scale-[0.99] sm:px-6"
+					bind:this={driveNowButton}
+					onclick={openDriveNow}
+				>
+					<svg class="size-8 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+						<path
+							d="M6.3 2.84A1.5 1.5 0 0 0 4 4.11v11.78a1.5 1.5 0 0 0 2.3 1.27l9.344-5.891a1.5 1.5 0 0 0 0-2.538L6.3 2.841Z"
+						/>
+					</svg>
+					<span class="min-w-0 flex-1">
+						<span class="block text-2xl font-bold tracking-tight">Drive now</span>
+						<span class="block text-sm text-teal-50">Pick a route and start the timer</span>
+					</span>
+				</button>
+			{/if}
+
 			{#each groups as group (group.id)}
 				<RouteGroup {group} allGroups={groups} />
 			{/each}

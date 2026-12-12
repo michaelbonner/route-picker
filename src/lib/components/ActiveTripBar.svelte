@@ -1,10 +1,15 @@
 <script lang="ts">
 	import { formatClock } from '#lib/stats.js';
 	import { tripTimers } from '#lib/trip-timer.svelte.js';
+	import { page } from '$app/state';
 	import { fly } from 'svelte/transition';
+
+	// The "Drive now" flow shows its own timer and in-progress shortcuts, and this bar's
+	// links point at route cards that aren't rendered while it's open.
+	const isDriveNowOpen = $derived(page.state.driveNow !== undefined);
 </script>
 
-{#if tripTimers.trips.length > 0}
+{#if tripTimers.trips.length > 0 && !isDriveNowOpen}
 	<div
 		class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] backdrop-blur"
 		transition:fly={{ y: 80, duration: 200 }}
