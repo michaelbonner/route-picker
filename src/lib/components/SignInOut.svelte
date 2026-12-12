@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import AccountMenu from '#lib/components/AccountMenu.svelte';
 	import { authClient } from '#lib/auth-client.js';
 	import { isPasskeySupported, performPasskeySignIn } from '#lib/passkey.js';
 
@@ -42,44 +42,16 @@
 		await invalidateAll();
 	};
 
-	const initial = $derived(
-		(page.data.user?.name || page.data.user?.email || '?').trim().charAt(0).toUpperCase()
-	);
 	const isOnPasskeysPage = $derived(page.url.pathname === '/passkeys');
 </script>
 
 {#if page.data.session}
-	<div class="flex shrink-0 items-center gap-2 sm:gap-3">
-		<span class="hidden text-right text-sm leading-tight sm:block">
-			<span class="block text-xs text-slate-500">Signed in as</span>
-			<span class="block max-w-56 truncate font-medium text-slate-800">
-				{page.data.user?.name || page.data.user?.email}
-			</span>
-		</span>
-		<span
-			class="hidden size-9 items-center justify-center rounded-full bg-teal-100 font-semibold text-teal-800 sm:flex"
-			title={page.data.user?.email}
-			aria-hidden="true"
-		>
-			{initial}
-		</span>
-		<a
-			href={resolve('/passkeys')}
-			aria-current={isOnPasskeysPage ? 'page' : undefined}
-			class="rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm {isOnPasskeysPage
-				? 'border-teal-300 bg-teal-50 text-teal-900'
-				: 'border-slate-300 text-slate-700 hover:bg-slate-50'}"
-		>
-			Passkeys
-		</a>
-		<button
-			class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:px-3 sm:text-sm"
-			onclick={signOut}
-			type="button"
-		>
-			Sign out
-		</button>
-	</div>
+	<AccountMenu
+		name={page.data.user?.name}
+		email={page.data.user?.email}
+		{isOnPasskeysPage}
+		onSignOut={signOut}
+	/>
 {:else}
 	<div class="flex shrink-0 flex-col items-end gap-1">
 		<div class="flex items-center gap-2">
