@@ -1,5 +1,5 @@
 import { browser } from '$app/env';
-import { invalidateAll } from '$app/navigation';
+import { refreshAll } from '$app/navigation';
 import { postAction } from '#lib/actions.js';
 import type { Location } from '#lib/types.js';
 import { advanceArrival, DEFAULT_STOP_RADIUS_METERS, type Point } from '#lib/geo.js';
@@ -180,7 +180,8 @@ class TripTimers {
 
 		if (saved) {
 			this.discard(routeId);
-			await invalidateAll();
+			// refreshAll keeps page.state, so a save doesn't close the Drive now flow
+			await refreshAll();
 		} else {
 			this.errors[routeId] = "Couldn't save this trip. It's kept here — try again.";
 		}

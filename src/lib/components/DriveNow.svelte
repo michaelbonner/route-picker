@@ -6,10 +6,11 @@
 		formatLastDriven,
 		pluralize,
 		type DriveGroupOption,
-		type DriveNowSelection
+		type DriveNowSelection,
+		type DriveNowStep
 	} from '#lib/drive-now.js';
 	import type { Route, Trip } from '#lib/server/db/schema.js';
-	import { formatDuration } from '#lib/stats.js';
+	import { formatDuration, tripSeconds } from '#lib/stats.js';
 	import { tripTimers } from '#lib/trip-timer.svelte.js';
 
 	type DriveRoute = Route & { trips: Trip[] };
@@ -17,29 +18,41 @@
 	interface Props {
 		options: DriveGroupOption<DriveRoute>[];
 		selection: DriveNowSelection;
-		onselect: (next: { group: string; route?: number }) => void;
+		onselect: (next: { group: string; route?: number; from: DriveNowStep }) => void;
 		onback: () => void;
 		onexit: () => void;
 	}
 
 	const { options, selection, onselect, onback, onexit }: Props = $props();
 
-	// With a single group there is nothing to choose, so go straight to its routes.
-	const group = $derived(
-		selection.group !== undefined
-			? options.find((g) => g.key === selection.group)
-			: options.length === 1
-				? options[0]
-				: undefined
+	const requestedGroup = $derived(
+		selection.group === undefined ? undefined : options.find((g) => g.key === selection.group)
 	);
+	// With a single group there is nothing to choose, so go straight to its routes.
+	const group = $derived(requestedGroup ?? (options.length === 1 ? options[0] : undefined));
 	const selected = $derived(
 		selection.route === undefined
 			? undefined
 			: group?.routes.find((option) => option.route.id === selection.route)
 	);
-	const step = $derived(selected ? 'drive' : group ? 'route' : 'group');
+	const step = $derived<DriveNowStep>(selected ? 'drive' : group ? 'route' : 'group');
+	// A group or route deleted elsewhere leaves earlier history entries pointing at the
+	// same fallback screen, so only offer the full exit then.
+	const isStale = $derived(
+		(selection.group !== undefined && !requestedGroup) ||
+			(selection.route !== undefined && !selected)
+	);
 	// the first screen the flow opened on has no earlier step to go back to
-	const canGoBack = $derived(selection.depth > 1);
+	const canGoBack = $derived(selection.depth > 1 && !isStale);
+	const backLabel = $derived(
+		selection.from === 'group'
+			? 'Change group'
+			: selection.from === 'route'
+				? 'Change route'
+				: 'Back'
+	);
+
+	const select = (next: { group: string; route?: number }) => onselect({ ...next, from: step });
 
 	const stopPin = $derived<Point | null>(
 		selected?.route.stopLatitude == null || selected.route.stopLongitude == null
@@ -48,29 +61,54 @@
 	);
 	const stopRadius = $derived(selected?.route.stopRadius ?? DEFAULT_STOP_RADIUS_METERS);
 	const fastestOption = $derived(group?.routes.find((option) => option.isFastest));
+	const selectedTrip = $derived(selected ? tripTimers.get(selected.route.id) : undefined);
 
-	// Trips already being timed, so someone who reloads mid-drive can jump straight back in.
+	// Trips already being timed (other than the one on screen), so someone who
+	// reloads mid-drive can jump straight back in.
 	const inProgress = $derived(
 		tripTimers.trips.flatMap((trip) => {
+			if (trip.routeId === selected?.route.id) return [];
 			const match = options.find((g) => g.routes.some((o) => o.route.id === trip.routeId));
 			return match ? [{ trip, groupKey: match.key }] : [];
 		})
 	);
 
+	// Saving a trip clears the timer back to "Start trip", so confirm the save explicitly.
+	let savedTrip = $state<{ routeId: number; seconds: number | null } | null>(null);
+	let lastSeen: { routeId: number; tripCount: number } | null = null;
+	$effect(() => {
+		if (!selected) {
+			lastSeen = null;
+			return;
+		}
+		const routeId = selected.route.id;
+		const tripCount = selected.route.trips.length;
+		if (lastSeen?.routeId === routeId && tripCount > lastSeen.tripCount) {
+			// trips are loaded newest first
+			savedTrip = { routeId, seconds: tripSeconds(selected.route.trips[0]) };
+		}
+		lastSeen = { routeId, tripCount };
+	});
+	$effect(() => {
+		// a new trip, or a different route, replaces the confirmation
+		if (savedTrip && (selectedTrip || savedTrip.routeId !== selected?.route.id)) savedTrip = null;
+	});
+
 	let heading = $state<HTMLHeadingElement>();
 
 	// Each step replaces the whole view, so start at the top and move focus to the new heading.
 	$effect(() => {
-		void step;
+		void [step, group?.key, selected?.route.id];
+		let cancelled = false;
 		void tick().then(() => {
+			if (cancelled) return;
 			window.scrollTo?.({ top: 0 });
-			heading?.focus();
+			heading?.focus({ preventScroll: true });
 		});
+		return () => {
+			cancelled = true;
+		};
 	});
-
-	const backLabel = $derived(
-		step === 'drive' ? 'Change route' : step === 'route' ? 'Change group' : 'Back'
-	);
 </script>
 
 {#snippet chevron()}
@@ -88,12 +126,49 @@
 	</svg>
 {/snippet}
 
+{#snippet tripsInProgress()}
+	{#if inProgress.length > 0}
+		<ul class="grid gap-2" aria-label="Trips in progress">
+			{#each inProgress as { trip, groupKey } (trip.routeId)}
+				{@const isRunning = trip.endTime === null}
+				<li>
+					<button
+						type="button"
+						class="flex min-h-16 w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-teal-600 {isRunning
+							? 'border-teal-300 bg-teal-50 hover:bg-teal-100'
+							: 'border-amber-300 bg-amber-50 hover:bg-amber-100'}"
+						onclick={() => select({ group: groupKey, route: trip.routeId })}
+					>
+						<span
+							class="size-2.5 shrink-0 rounded-full {isRunning
+								? 'animate-pulse bg-teal-500'
+								: 'bg-amber-500'}"
+							aria-hidden="true"
+						></span>
+						<span class="min-w-0 flex-1">
+							<span
+								class="block text-sm font-medium {isRunning ? 'text-teal-800' : 'text-amber-800'}"
+							>
+								{isRunning ? 'Trip in progress' : 'Finished trip to save'}
+							</span>
+							<span class="block truncate text-lg font-semibold text-slate-900">
+								{trip.routeName}
+							</span>
+						</span>
+						{@render chevron()}
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+{/snippet}
+
 <section class="mx-auto grid max-w-2xl gap-5" aria-labelledby="drive-now-heading">
 	<div class="flex items-center justify-between gap-2">
 		{#if canGoBack}
 			<button
 				type="button"
-				class="-ml-2 inline-flex h-12 items-center gap-1 rounded-xl px-3 text-base font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600"
+				class="-ml-2 inline-flex min-h-12 py-2 items-center gap-1 rounded-xl px-3 text-base font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600"
 				onclick={onback}
 			>
 				<svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -110,7 +185,7 @@
 		{/if}
 		<button
 			type="button"
-			class="-mr-2 inline-flex h-12 items-center gap-1.5 rounded-xl px-3 text-base font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600"
+			class="-mr-2 inline-flex min-h-12 py-2 items-center gap-1.5 rounded-xl px-3 text-base font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600"
 			onclick={onexit}
 		>
 			<svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -145,33 +220,7 @@
 		</div>
 	{/if}
 
-	{#if step !== 'drive' && inProgress.length > 0}
-		<ul class="grid gap-2" aria-label="Trips in progress">
-			{#each inProgress as { trip, groupKey } (trip.routeId)}
-				<li>
-					<button
-						type="button"
-						class="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-teal-300 bg-teal-50 p-4 text-left transition-colors hover:bg-teal-100 focus-visible:outline-2 focus-visible:outline-teal-600"
-						onclick={() => onselect({ group: groupKey, route: trip.routeId })}
-					>
-						<span
-							class="size-2.5 shrink-0 animate-pulse rounded-full bg-teal-500"
-							aria-hidden="true"
-						></span>
-						<span class="min-w-0 flex-1">
-							<span class="block text-sm font-medium text-teal-800">
-								{trip.endTime === null ? 'Trip in progress' : 'Finished trip to save'}
-							</span>
-							<span class="block truncate text-lg font-semibold text-slate-900">
-								{trip.routeName}
-							</span>
-						</span>
-						{@render chevron()}
-					</button>
-				</li>
-			{/each}
-		</ul>
-	{/if}
+	{#if step !== 'drive'}{@render tripsInProgress()}{/if}
 
 	{#if step === 'group'}
 		<ul class="grid gap-3">
@@ -180,7 +229,7 @@
 					<button
 						type="button"
 						class="flex min-h-20 w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:bg-teal-50/40 focus-visible:outline-2 focus-visible:outline-teal-600 active:scale-[0.99] sm:p-5"
-						onclick={() => onselect({ group: option.key })}
+						onclick={() => select({ group: option.key })}
 					>
 						<span class="min-w-0 flex-1">
 							<span class="block text-lg leading-snug font-semibold break-words text-slate-900">
@@ -203,14 +252,14 @@
 	{:else if step === 'route' && group}
 		<ul class="grid gap-3">
 			{#each group.routes as option (option.route.id)}
-				{@const isTiming = tripTimers.get(option.route.id) !== undefined}
+				{@const activeTrip = tripTimers.get(option.route.id)}
 				<li>
 					<button
 						type="button"
 						class="flex min-h-20 w-full items-center gap-3 rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:bg-teal-50/40 focus-visible:outline-2 focus-visible:outline-teal-600 active:scale-[0.99] sm:p-5 {option.isFastest
 							? 'border-emerald-300'
 							: 'border-slate-200'}"
-						onclick={() => onselect({ group: group.key, route: option.route.id })}
+						onclick={() => select({ group: group.key, route: option.route.id })}
 					>
 						<span class="min-w-0 flex-1">
 							<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -224,11 +273,17 @@
 										Fastest
 									</span>
 								{/if}
-								{#if isTiming}
+								{#if activeTrip?.endTime === null}
 									<span
 										class="rounded-full bg-teal-100 px-2 py-0.5 text-xs font-semibold text-teal-800"
 									>
 										Timing now
+									</span>
+								{:else if activeTrip}
+									<span
+										class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"
+									>
+										Unsaved trip
 									</span>
 								{/if}
 							</span>
@@ -251,10 +306,7 @@
 			{/each}
 		</ul>
 	{:else if selected && group}
-		<article
-			class="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"
-			aria-labelledby="drive-now-heading"
-		>
+		<div class="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
 			<div>
 				<p class="text-sm font-medium text-slate-500">{group.name}</p>
 				<h2
@@ -308,13 +360,33 @@
 				</p>
 			{/if}
 
-			<p class="text-sm text-slate-600">
-				{stopPin
-					? 'The timer stops by itself when you reach your auto-stop pin.'
-					: 'Tap Stop when you arrive. Set an auto-stop pin from All routes to stop it automatically.'}
-			</p>
+			{#if savedTrip}
+				<div
+					class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3"
+					role="status"
+				>
+					<p class="font-semibold text-emerald-800">
+						Trip saved{savedTrip.seconds !== null ? ` · ${formatDuration(savedTrip.seconds)}` : ''}
+					</p>
+					<button
+						type="button"
+						class="min-h-12 shrink-0 rounded-xl bg-emerald-700 px-5 font-semibold text-white transition-colors hover:bg-emerald-800"
+						onclick={onexit}
+					>
+						Done
+					</button>
+				</div>
+			{:else if !selectedTrip}
+				<p class="text-sm text-slate-600">
+					{stopPin
+						? 'The timer stops by itself when you reach your auto-stop pin.'
+						: 'Tap Stop when you arrive. Set an auto-stop pin from All routes to stop it automatically.'}
+				</p>
+			{/if}
 
 			<Timer routeId={selected.route.id} routeName={selected.route.name} {stopPin} {stopRadius} />
-		</article>
+		</div>
+
+		{@render tripsInProgress()}
 	{/if}
 </section>

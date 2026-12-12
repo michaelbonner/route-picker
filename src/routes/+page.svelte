@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll, pushState } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { authClient } from '#lib/auth-client.js';
-	import { buildDriveOptions } from '#lib/drive-now.js';
+	import { buildDriveOptions, type DriveNowStep } from '#lib/drive-now.js';
 	import { isPasskeySupported, performPasskeySignIn } from '#lib/passkey.js';
 	import DriveNow from '#lib/components/DriveNow.svelte';
 	import RouteGroup from '#lib/components/RouteGroup.svelte';
@@ -22,14 +23,49 @@
 	const routes = $derived(data.routes);
 	const groups = $derived(data.groups || []);
 
-	// "Drive now" is shallow-routed so the phone's back button steps back through it.
+	// "Drive now" is shallow-routed so the phone's back button steps back through it. Anything
+	// that reloads page data while it's open must use refreshAll: invalidateAll resets page.state.
 	const driveOptions = $derived(buildDriveOptions(groups, routes));
 	const driveNow = $derived(page.state.driveNow);
 
-	const openDriveNow = () => pushState('', { driveNow: { depth: 1 } });
-	const selectDriveStep = (next: { group: string; route?: number }) =>
-		pushState('', { driveNow: { ...next, depth: (driveNow?.depth ?? 0) + 1 } });
-	const exitDriveNow = () => history.go(-(driveNow?.depth ?? 1));
+	let driveNowButton = $state<HTMLButtonElement>();
+
+	// History navigation is async, so a double tap on a bumpy phone mount could fire twice
+	// before the first one lands. Ignore further taps until `page.state` changes.
+	let isNavigating = false;
+	$effect(() => {
+		void driveNow;
+		isNavigating = false;
+	});
+	const navigateOnce = (go: () => void) => {
+		if (isNavigating) return;
+		isNavigating = true;
+		go();
+	};
+
+	const setDriveNow = (state: App.PageState, replace = false) =>
+		goto(resolve('/'), { shallow: true, state, replace });
+
+	const openDriveNow = () => navigateOnce(() => setDriveNow({ driveNow: { depth: 1 } }));
+	const selectDriveStep = (next: { group: string; route?: number; from: DriveNowStep }) =>
+		navigateOnce(() => setDriveNow({ driveNow: { ...next, depth: (driveNow?.depth ?? 0) + 1 } }));
+	const backDriveNow = () => navigateOnce(() => history.back());
+	const exitDriveNow = () =>
+		navigateOnce(() => {
+			const depth = driveNow?.depth ?? 1;
+			// Fewer entries behind us than we pushed (e.g. a restored tab) would make
+			// history.go a silent no-op, so just clear the state in place.
+			if (history.length <= depth) setDriveNow({}, true);
+			else history.go(-depth);
+		});
+
+	// Put focus back on the button that opened the flow once it closes.
+	let wasDriving = false;
+	$effect(() => {
+		const isDriving = driveNow !== undefined;
+		if (wasDriving && !isDriving) void tick().then(() => driveNowButton?.focus());
+		wasDriving = isDriving;
+	});
 
 	let newRouteName = $state('');
 	let newGroupName = $state('');
@@ -185,7 +221,7 @@
 			options={driveOptions}
 			selection={driveNow}
 			onselect={selectDriveStep}
-			onback={() => history.back()}
+			onback={backDriveNow}
 			onexit={exitDriveNow}
 		/>
 	{:else}
@@ -193,7 +229,8 @@
 			{#if driveOptions.length > 0}
 				<button
 					type="button"
-					class="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-teal-600 px-5 py-4 text-left text-white shadow-sm transition hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 active:scale-[0.99] sm:px-6"
+					class="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-teal-700 px-5 py-4 text-left text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 active:scale-[0.99] sm:px-6"
+					bind:this={driveNowButton}
 					onclick={openDriveNow}
 				>
 					<svg class="size-8 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">

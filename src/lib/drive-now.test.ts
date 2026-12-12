@@ -98,6 +98,7 @@ describe('formatLastDriven', () => {
 		['2026-12-05T12:00:00', 'Driven 1 week ago'],
 		['2026-11-20T12:00:00', 'Driven 3 weeks ago'],
 		['2026-10-01T12:00:00', 'Driven 2 months ago'],
+		['2025-12-15T12:00:00', 'Driven 11 months ago'],
 		['2025-06-01T12:00:00', 'Driven over a year ago']
 	])('%s → %s', (date, expected) => {
 		expect(formatLastDriven(date ? new Date(date) : null, now)).toBe(expected);

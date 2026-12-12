@@ -98,7 +98,7 @@ export const formatLastDriven = (date: Date | null, now = new Date()) => {
 	if (days < 7) return `Driven ${days} days ago`;
 	const weeks = Math.floor(days / 7);
 	if (days < 30) return `Driven ${weeks} ${weeks === 1 ? 'week' : 'weeks'} ago`;
-	const months = Math.floor(days / 30);
+	const months = Math.min(11, Math.floor(days / 30));
 	if (days < 365) return `Driven ${months} ${months === 1 ? 'month' : 'months'} ago`;
 	return 'Driven over a year ago';
 };
@@ -106,10 +106,14 @@ export const formatLastDriven = (date: Date | null, now = new Date()) => {
 export const pluralize = (count: number, singular: string, plural = `${singular}s`) =>
 	`${count} ${count === 1 ? singular : plural}`;
 
+export type DriveNowStep = 'group' | 'route' | 'drive';
+
 /** Where the user is in the flow. Kept in `page.state` so the phone's back button steps back. */
 export interface DriveNowSelection {
 	group?: string;
 	route?: number;
+	// the step this entry was picked from, so the back button can say where it goes
+	from?: DriveNowStep;
 	// how many history entries the flow has pushed, so "Exit" can pop them all
 	depth: number;
 }
