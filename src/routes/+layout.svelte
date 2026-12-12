@@ -49,7 +49,7 @@
 </svelte:head>
 
 <div class="flex min-h-dvh flex-col">
-	<header class="border-b border-slate-200 bg-white/80 backdrop-blur">
+	<header class="relative z-50 border-b border-slate-200 bg-white/80 backdrop-blur">
 		<div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">
 			<a
 				class="flex min-w-0 items-center gap-2.5 rounded-lg text-slate-900 focus-visible:outline-2 focus-visible:outline-teal-600"

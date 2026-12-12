@@ -20,7 +20,10 @@
 	let trigger: HTMLButtonElement | undefined = $state();
 	let menu: HTMLDivElement | undefined = $state();
 
-	const displayName = $derived(name || email || 'Account');
+	const trimmedName = $derived(name?.trim() ?? '');
+	const trimmedEmail = $derived(email?.trim() ?? '');
+	const displayName = $derived(trimmedName || trimmedEmail || 'Account');
+	const showEmail = $derived(!!trimmedName && !!trimmedEmail && trimmedName !== trimmedEmail);
 	const initial = $derived(displayName.trim().charAt(0).toUpperCase() || '?');
 
 	const items = () => Array.from(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
@@ -63,7 +66,8 @@
 				break;
 			case 'ArrowUp':
 				event.preventDefault();
-				focusItem(current - 1);
+				// current is -1 when focus is on the popover itself, so go to the last item
+				focusItem(current <= 0 ? -1 : current - 1);
 				break;
 			case 'Home':
 				event.preventDefault();
@@ -72,6 +76,13 @@
 			case 'End':
 				event.preventDefault();
 				focusItem(-1);
+				break;
+			case ' ':
+				// Space activates a menuitem; links don't do this natively
+				if (document.activeElement instanceof HTMLAnchorElement) {
+					event.preventDefault();
+					document.activeElement.click();
+				}
 				break;
 			case 'Escape':
 				event.preventDefault();
@@ -103,7 +114,7 @@
 		class="flex items-center gap-2 rounded-full py-1 pr-2 pl-1 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600 aria-expanded:bg-slate-100"
 		aria-haspopup="menu"
 		aria-expanded={open}
-		aria-controls={menuId}
+		aria-controls={open ? menuId : undefined}
 		onclick={() => (open ? closeMenu() : openMenu())}
 		onkeydown={onTriggerKeydown}
 	>
@@ -130,32 +141,29 @@
 	</button>
 
 	{#if open}
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
-			bind:this={menu}
-			id={menuId}
-			role="menu"
 			tabindex="-1"
-			aria-labelledby={triggerId}
-			class="absolute right-0 z-50 mt-2 w-60 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg ring-1 ring-black/5"
+			class="absolute right-0 z-50 mt-2 w-60 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg ring-1 ring-black/5 focus:outline-none"
 			onkeydown={onMenuKeydown}
 		>
-			<div class="border-b border-slate-100 px-3 pt-1.5 pb-2.5" role="none">
+			<div class="border-b border-slate-100 px-3 pt-1.5 pb-2.5">
 				<p class="text-xs text-slate-500">Signed in as</p>
 				<p class="truncate text-sm font-medium text-slate-800">{displayName}</p>
-				{#if name && email}
-					<p class="truncate text-xs text-slate-500">{email}</p>
+				{#if showEmail}
+					<p class="truncate text-xs text-slate-500">{trimmedEmail}</p>
 				{/if}
 			</div>
-			<div class="pt-1.5" role="none">
+			<div bind:this={menu} id={menuId} role="menu" aria-labelledby={triggerId} class="pt-1.5">
 				<a
 					href={resolve('/passkeys')}
 					role="menuitem"
 					tabindex="-1"
 					aria-current={isOnPasskeysPage ? 'page' : undefined}
-					class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 focus:bg-slate-100 focus:outline-none {isOnPasskeysPage
+					class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 {isOnPasskeysPage
 						? 'font-semibold text-teal-900'
-						: ''}"
-					onclick={() => closeMenu(false)}
+						: 'text-slate-700'}"
+					onclick={() => closeMenu(isOnPasskeysPage)}
 				>
 					<svg
 						class="size-4 text-slate-500"
@@ -177,7 +185,7 @@
 					type="button"
 					role="menuitem"
 					tabindex="-1"
-					class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 focus:bg-slate-100 focus:outline-none"
+					class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600"
 					onclick={signOut}
 				>
 					<svg
