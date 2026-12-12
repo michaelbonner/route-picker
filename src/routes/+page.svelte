@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { invalidateAll, pushState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { authClient } from '#lib/auth-client.js';
+	import { buildDriveOptions } from '#lib/drive-now.js';
 	import { isPasskeySupported, performPasskeySignIn } from '#lib/passkey.js';
+	import DriveNow from '#lib/components/DriveNow.svelte';
 	import RouteGroup from '#lib/components/RouteGroup.svelte';
 	import RouteSection from '#lib/components/RouteSection.svelte';
 	import whichRouteIsFaster from '#lib/images/car-route.svg';
@@ -19,6 +21,15 @@
 	const { data } = $props();
 	const routes = $derived(data.routes);
 	const groups = $derived(data.groups || []);
+
+	// "Drive now" is shallow-routed so the phone's back button steps back through it.
+	const driveOptions = $derived(buildDriveOptions(groups, routes));
+	const driveNow = $derived(page.state.driveNow);
+
+	const openDriveNow = () => pushState('', { driveNow: { depth: 1 } });
+	const selectDriveStep = (next: { group: string; route?: number }) =>
+		pushState('', { driveNow: { ...next, depth: (driveNow?.depth ?? 0) + 1 } });
+	const exitDriveNow = () => history.go(-(driveNow?.depth ?? 1));
 
 	let newRouteName = $state('');
 	let newGroupName = $state('');
@@ -169,8 +180,34 @@
 				{/each}
 			</ol>
 		</section>
+	{:else if driveNow && driveOptions.length > 0}
+		<DriveNow
+			options={driveOptions}
+			selection={driveNow}
+			onselect={selectDriveStep}
+			onback={() => history.back()}
+			onexit={exitDriveNow}
+		/>
 	{:else}
 		<div class="grid gap-6">
+			{#if driveOptions.length > 0}
+				<button
+					type="button"
+					class="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-teal-600 px-5 py-4 text-left text-white shadow-sm transition hover:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 active:scale-[0.99] sm:px-6"
+					onclick={openDriveNow}
+				>
+					<svg class="size-8 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+						<path
+							d="M6.3 2.84A1.5 1.5 0 0 0 4 4.11v11.78a1.5 1.5 0 0 0 2.3 1.27l9.344-5.891a1.5 1.5 0 0 0 0-2.538L6.3 2.841Z"
+						/>
+					</svg>
+					<span class="min-w-0 flex-1">
+						<span class="block text-2xl font-bold tracking-tight">Drive now</span>
+						<span class="block text-sm text-teal-50">Pick a route and start the timer</span>
+					</span>
+				</button>
+			{/if}
+
 			{#each groups as group (group.id)}
 				<RouteGroup {group} allGroups={groups} />
 			{/each}

@@ -8,6 +8,10 @@ declare global {
 			session: import('better-auth').Session | null;
 		}
 		// interface PageData {}
+		interface PageState {
+			// shallow-routed "Drive now" flow; see src/lib/drive-now.ts
+			driveNow?: import('#lib/drive-now.js').DriveNowSelection;
+		}
 		// interface Platform {}
 	}
 }
