@@ -119,7 +119,9 @@
 </script>
 
 {#if hasData}
-	<div bind:this={mapContainer} class="h-64 w-full rounded-md"></div>
+	<div bind:this={mapContainer} class="h-64 w-full rounded-md bg-slate-100 dark:bg-slate-800"></div>
 {:else}
-	<p class="py-4 text-center text-sm text-slate-400">No location data available</p>
+	<p class="py-4 text-center text-sm text-slate-500 dark:text-slate-400">
+		No location data available
+	</p>
 {/if}

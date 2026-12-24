@@ -4,6 +4,7 @@
 	import ActiveTripBar from '#lib/components/ActiveTripBar.svelte';
 	import SignInOut from '#lib/components/SignInOut.svelte';
 	import car from '#lib/images/car.svg';
+	import carDark from '#lib/images/car-dark.svg';
 	import { tripTimers } from '#lib/trip-timer.svelte.js';
 
 	import '../app.css';
@@ -49,13 +50,18 @@
 </svelte:head>
 
 <div class="flex min-h-dvh flex-col">
-	<header class="relative z-50 border-b border-slate-200 bg-white/80 backdrop-blur">
+	<header
+		class="relative z-50 border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-950/80"
+	>
 		<div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">
 			<a
-				class="flex min-w-0 items-center gap-2.5 rounded-lg text-slate-900 focus-visible:outline-2 focus-visible:outline-teal-600"
+				class="flex min-w-0 items-center gap-2.5 rounded-lg text-slate-900 focus-visible:outline-2 focus-visible:outline-teal-600 dark:text-slate-100 dark:focus-visible:outline-teal-400"
 				href={resolve('/')}
 			>
-				<img class="h-8 shrink-0" src={car} alt="" />
+				<picture class="shrink-0">
+					<source srcset={carDark} media="(prefers-color-scheme: dark)" />
+					<img class="h-8" src={car} alt="" />
+				</picture>
 				<span class="truncate text-base font-bold tracking-tight sm:text-xl">
 					Which Route Is Faster
 				</span>
@@ -69,14 +75,14 @@
 		{@render children?.()}
 	</main>
 
-	<footer class="border-t border-slate-200">
+	<footer class="border-t border-slate-200 dark:border-slate-800">
 		<div
-			class="mx-auto flex w-full max-w-6xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-slate-500"
+			class="mx-auto flex w-full max-w-6xl flex-wrap justify-between gap-2 px-4 py-6 text-sm text-slate-500 dark:text-slate-400"
 		>
 			<p>
 				&copy;2023-{new Date().getFullYear()}
 				<a
-					class="underline underline-offset-2 hover:text-slate-800"
+					class="underline underline-offset-2 hover:text-slate-800 dark:hover:text-slate-200"
 					href="https://michaelbonner.dev"
 					target="_blank"
 				>
@@ -84,7 +90,10 @@
 				</a>
 			</p>
 			<p>
-				<a class="underline underline-offset-2 hover:text-slate-800" href={resolve('/policies')}>
+				<a
+					class="underline underline-offset-2 hover:text-slate-800 dark:hover:text-slate-200"
+					href={resolve('/policies')}
+				>
 					Policies
 				</a>
 			</p>

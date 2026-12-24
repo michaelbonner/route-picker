@@ -309,9 +309,9 @@
 </script>
 
 <article
-	class="flex flex-col gap-3.5 rounded-2xl border bg-white p-4 shadow-sm sm:p-5 {props.isFastest
-		? 'border-emerald-300 ring-1 ring-emerald-300'
-		: 'border-slate-200'}"
+	class="flex flex-col gap-3.5 rounded-2xl border bg-white p-4 shadow-sm sm:p-5 dark:bg-slate-900 dark:shadow-none dark:inset-ring dark:inset-ring-white/5 {props.isFastest
+		? 'border-emerald-300 ring-1 ring-emerald-300 dark:border-emerald-500/40 dark:ring-emerald-500/30'
+		: 'border-slate-200 dark:border-slate-800'}"
 	aria-labelledby="route-{route.id}-heading"
 >
 	<!-- Screen reader announcements for status changes -->
@@ -323,7 +323,7 @@
 		<div class="min-w-0 flex-1">
 			{#if props.isFastest}
 				<span
-					class="mb-1 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800"
+					class="mb-1 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
 				>
 					<svg class="size-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
 						<path
@@ -335,7 +335,10 @@
 					Fastest on average
 				</span>
 			{/if}
-			<h3 id="route-{route.id}-heading" class="text-lg leading-snug font-semibold text-slate-900">
+			<h3
+				id="route-{route.id}-heading"
+				class="text-lg leading-snug font-semibold text-slate-900 dark:text-slate-100"
+			>
 				{#if isEditing}
 					<form
 						method="POST"
@@ -352,9 +355,9 @@
 							bind:value={editingName}
 							onkeydown={handleKeydown}
 							oninput={handleInput}
-							class="w-full rounded-lg border bg-white px-2.5 py-1.5 text-base font-semibold transition-colors outline-none focus:ring-2 {editError
-								? 'border-red-500 focus:ring-red-200'
-								: 'border-teal-500 focus:ring-teal-200'}"
+							class="w-full rounded-lg border bg-white px-2.5 py-1.5 text-base font-semibold transition-colors outline-none focus:ring-2 dark:bg-slate-950 dark:text-slate-100 {editError
+								? 'border-red-500 focus:ring-red-200 dark:focus:ring-red-500/30'
+								: 'border-teal-500 focus:ring-teal-200 dark:border-teal-400 dark:focus:ring-teal-500/30'}"
 							disabled={isSubmitting}
 							bind:this={editInput}
 							placeholder="Enter route name"
@@ -369,14 +372,14 @@
 						<div class="flex items-center gap-2">
 							<button
 								type="submit"
-								class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50"
+								class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
 								disabled={isSubmitting}
 							>
 								Save
 							</button>
 							<button
 								type="button"
-								class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+								class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
 								onclick={cancelEdit}
 								disabled={isSubmitting}
 							>
@@ -391,14 +394,14 @@
 					<button
 						onclick={startEdit}
 						bind:this={editButton}
-						class="group -mx-1 inline-flex max-w-full items-start gap-1.5 rounded-md px-1 text-left transition-colors hover:text-teal-700 focus-visible:outline-2 focus-visible:outline-teal-600"
+						class="group -mx-1 inline-flex max-w-full items-start gap-1.5 rounded-md px-1 text-left transition-colors hover:text-teal-700 focus-visible:outline-2 focus-visible:outline-teal-600 dark:hover:text-teal-400 dark:focus-visible:outline-teal-400"
 						disabled={isSubmitting}
 						aria-label="Edit route name: {displayName}. Click to start editing."
 						title="Rename route"
 					>
 						<span class="break-words">{displayName}</span>
 						<svg
-							class="mt-1 size-4 shrink-0 text-slate-500 transition-colors group-hover:text-teal-600"
+							class="mt-1 size-4 shrink-0 text-slate-500 transition-colors group-hover:text-teal-600 dark:text-slate-400 dark:group-hover:text-teal-400"
 							viewBox="0 0 20 20"
 							fill="currentColor"
 							aria-hidden="true"
@@ -418,7 +421,7 @@
 		{#if !isEditing}
 			<button
 				type="button"
-				class="-m-1 rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500"
+				class="-m-1 rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500 dark:text-slate-400 dark:hover:bg-red-950/50 dark:hover:text-red-400"
 				onclick={() => {
 					confirmingRouteDelete = !confirmingRouteDelete;
 					actionError = '';
@@ -440,7 +443,7 @@
 
 	{#if confirmingRouteDelete}
 		<div
-			class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-950"
+			class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-950 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-200"
 			role="group"
 			aria-label="Confirm deleting route {displayName}"
 		>
@@ -464,7 +467,7 @@
 				</button>
 				<button
 					type="button"
-					class="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+					class="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
 					onclick={() => (confirmingRouteDelete = false)}
 					disabled={isDeletingRoute}
 				>
@@ -477,7 +480,7 @@
 	{#if editError}
 		<div
 			id="route-{route.id}-error"
-			class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+			class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-200"
 			role="alert"
 			aria-live="assertive"
 		>
@@ -488,7 +491,7 @@
 
 	{#if actionError}
 		<p
-			class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+			class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-200"
 			role="alert"
 		>
 			{actionError}
@@ -496,34 +499,56 @@
 	{/if}
 
 	{#if isSubmitting}
-		<div class="text-sm text-slate-500" role="status" aria-live="polite">Saving...</div>
+		<div class="text-sm text-slate-500 dark:text-slate-400" role="status" aria-live="polite">
+			Saving...
+		</div>
 	{/if}
 
 	{#if stats.averageSeconds !== null}
 		<dl
-			class="grid grid-cols-3 divide-x divide-slate-200/80 rounded-xl bg-slate-50 py-2.5 text-center"
+			class="grid grid-cols-3 divide-x divide-slate-200/80 rounded-xl bg-slate-50 py-2.5 text-center dark:divide-slate-800 dark:bg-slate-950/60"
 		>
 			<div class="px-2">
-				<dt class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Average</dt>
-				<dd class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-950 tabular-nums">
+				<dt
+					class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400"
+				>
+					Average
+				</dt>
+				<dd
+					class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-950 tabular-nums dark:text-slate-100"
+				>
 					{formatDuration(stats.averageSeconds)}
 				</dd>
 			</div>
 			<div class="px-2">
-				<dt class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Best</dt>
-				<dd class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums">
+				<dt
+					class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400"
+				>
+					Best
+				</dt>
+				<dd
+					class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-slate-100"
+				>
 					{formatDuration(stats.bestSeconds ?? 0)}
 				</dd>
 			</div>
 			<div class="px-2">
-				<dt class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Trips</dt>
-				<dd class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums">
+				<dt
+					class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400"
+				>
+					Trips
+				</dt>
+				<dd
+					class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-slate-100"
+				>
 					{stats.tripCount}
 				</dd>
 			</div>
 		</dl>
 	{:else}
-		<p class="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
+		<p
+			class="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600 dark:bg-slate-950/60 dark:text-slate-400"
+		>
 			No trips yet. Start the timer when you set off on this route and stop it when you arrive.
 		</p>
 	{/if}
@@ -532,29 +557,31 @@
 
 	{#if route.trips.length > 0}
 		{#if starts.count > 1 || ends.count > 1}
-			<p class="text-xs leading-relaxed text-slate-600">
+			<p class="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
 				Recorded points vary from their average:
 				{#if starts.count > 1 && starts.maxMeters !== null}
-					starts up to <strong class="font-mono tabular-nums">
+					starts up to <strong class="font-mono text-slate-800 tabular-nums dark:text-slate-200">
 						{formatDistance(starts.maxMeters)}
 					</strong>{/if}{#if starts.count > 1 && ends.count > 1};{/if}
 				{#if ends.count > 1 && ends.maxMeters !== null}
-					ends up to <strong class="font-mono tabular-nums">
+					ends up to <strong class="font-mono text-slate-800 tabular-nums dark:text-slate-200">
 						{formatDistance(ends.maxMeters)}
 					</strong>{/if}. Open trip history to check for outliers.
 			</p>
 		{/if}
-		<div class="divide-y divide-slate-100 rounded-xl border border-slate-200">
+		<div
+			class="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800"
+		>
 			<div>
 				<button
 					type="button"
-					class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+					class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800/60"
 					onclick={() => (isTripsOpen = !isTripsOpen)}
 					aria-expanded={isTripsOpen}
 				>
 					<span>Trip history ({route.trips.length})</span>
 					<svg
-						class="size-4 text-slate-500 transition-transform duration-200 {isTripsOpen
+						class="size-4 text-slate-500 transition-transform duration-200 dark:text-slate-400 {isTripsOpen
 							? 'rotate-180'
 							: ''}"
 						viewBox="0 0 20 20"
@@ -570,14 +597,17 @@
 				</button>
 
 				{#if isTripsOpen}
-					<ul transition:slide class="max-h-72 divide-y divide-slate-100 overflow-auto">
+					<ul
+						transition:slide
+						class="max-h-72 divide-y divide-slate-100 overflow-auto dark:divide-slate-800"
+					>
 						{#each route.trips as trip, index (trip.id)}
 							{@const seconds = tripSeconds(trip)}
 							<li class="py-1.5 pr-1.5 pl-3 text-sm">
 								<div class="flex items-center gap-2">
-									<span class="min-w-0 flex-1 text-slate-700">
+									<span class="min-w-0 flex-1 text-slate-700 dark:text-slate-200">
 										{formatTripDate(trip.startTime, trip.endTime)}
-										<span class="block text-xs text-slate-500">
+										<span class="block text-xs text-slate-500 dark:text-slate-400">
 											Start {starts.offsets[index] === null
 												? 'unknown'
 												: formatDistance(starts.offsets[index]) + ' from average'} · End {ends
@@ -589,18 +619,20 @@
 									{#if seconds !== null}
 										{#if seconds === stats.bestSeconds && stats.tripCount > 1}
 											<span
-												class="rounded-full bg-emerald-100 px-1.5 text-xs font-medium text-emerald-800"
+												class="rounded-full bg-emerald-100 px-1.5 text-xs font-medium text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
 											>
 												Best
 											</span>
 										{/if}
-										<span class="font-mono font-semibold text-slate-900 tabular-nums">
+										<span
+											class="font-mono font-semibold text-slate-900 tabular-nums dark:text-slate-100"
+										>
 											{formatDuration(seconds)}
 										</span>
 									{/if}
 									<button
 										type="button"
-										class="rounded-md p-1.5 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
+										class="rounded-md p-1.5 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-950/50 dark:hover:text-red-400"
 										onclick={() =>
 											(confirmingTripDeleteId =
 												confirmingTripDeleteId === trip.id ? null : trip.id)}
@@ -617,7 +649,7 @@
 								</div>
 								{#if confirmingTripDeleteId === trip.id}
 									<div
-										class="mt-2 flex items-center justify-between gap-2 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs text-red-900"
+										class="mt-2 flex items-center justify-between gap-2 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs text-red-900 dark:bg-red-950/50 dark:text-red-200"
 										role="group"
 										aria-label="Confirm deleting trip"
 									>
@@ -633,7 +665,7 @@
 											</button>
 											<button
 												type="button"
-												class="rounded-md border border-red-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
+												class="rounded-md border border-red-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
 												onclick={() => (confirmingTripDeleteId = null)}
 												disabled={isDeletingTripId === trip.id}
 											>
@@ -652,13 +684,13 @@
 				<div>
 					<button
 						type="button"
-						class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+						class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800/60"
 						onclick={() => (isMapOpen = !isMapOpen)}
 						aria-expanded={isMapOpen}
 					>
 						<span>Map of trips</span>
 						<svg
-							class="size-4 text-slate-500 transition-transform duration-200 {isMapOpen
+							class="size-4 text-slate-500 transition-transform duration-200 dark:text-slate-400 {isMapOpen
 								? 'rotate-180'
 								: ''}"
 							viewBox="0 0 20 20"
@@ -683,11 +715,11 @@
 		</div>
 	{/if}
 
-	<footer class="mt-auto grid gap-2.5 border-t border-slate-100 pt-3">
+	<footer class="mt-auto grid gap-2.5 border-t border-slate-100 pt-3 dark:border-slate-800">
 		<div class="flex items-center justify-between gap-2">
 			<div class="min-w-0">
-				<p class="text-xs font-semibold text-slate-700">Auto-stop</p>
-				<p class="truncate text-xs text-slate-500">
+				<p class="text-xs font-semibold text-slate-700 dark:text-slate-300">Auto-stop</p>
+				<p class="truncate text-xs text-slate-500 dark:text-slate-400">
 					{stopPin
 						? `Pin set (${stopRadius} m radius) for new trips`
 						: 'Stop the timer when you reach a pin'}
@@ -695,7 +727,7 @@
 			</div>
 			<button
 				type="button"
-				class="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-teal-600"
+				class="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-teal-600 dark:text-teal-400 dark:hover:bg-teal-950/50 dark:focus-visible:outline-teal-400"
 				onclick={() => (isPinOpen = !isPinOpen)}
 				aria-expanded={isPinOpen}
 			>
@@ -705,14 +737,14 @@
 
 		{#if isPinOpen}
 			<div class="grid gap-2 pt-1">
-				<p class="text-xs text-slate-600">
+				<p class="text-xs text-slate-600 dark:text-slate-400">
 					Tap the destination on the map. The blue circle shows the {stopRadius} m auto-stop area, and
 					red dots show earlier trip ends. Auto-stop works while this page receives location updates.
 				</p>
 				<div class="flex flex-wrap items-center justify-between gap-2">
-					<span class="text-xs font-medium text-slate-700">Stop radius</span>
+					<span class="text-xs font-medium text-slate-700 dark:text-slate-300">Stop radius</span>
 					<div
-						class="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5"
+						class="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950"
 						role="group"
 						aria-label="Auto-stop radius"
 					>
@@ -721,8 +753,8 @@
 								type="button"
 								class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors {stopRadius ===
 								option
-									? 'bg-slate-900 text-white'
-									: 'text-slate-700 hover:bg-white'}"
+									? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+									: 'text-slate-700 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800'}"
 								aria-pressed={stopRadius === option}
 								disabled={savingPin}
 								onclick={() => setStopRadius(option)}
@@ -733,23 +765,27 @@
 					</div>
 				</div>
 				{#if stopRadius === 10}
-					<p class="text-xs text-slate-500">
+					<p class="text-xs text-slate-500 dark:text-slate-400">
 						10 m requires a strong GPS signal and may not trigger under heavy cover or indoors.
 					</p>
 				{/if}
 				<StopPinMap trips={route.trips} pin={stopPin} radius={stopRadius} onselect={setStopPin} />
-				{#if savingPin}<p class="text-xs text-slate-600" role="status">Saving…</p>{/if}
+				{#if savingPin}<p class="text-xs text-slate-600 dark:text-slate-400" role="status">
+						Saving…
+					</p>{/if}
 				{#if stopPin}
 					<button
 						type="button"
-						class="justify-self-start text-xs font-medium text-red-700 hover:underline"
+						class="justify-self-start text-xs font-medium text-red-700 hover:underline dark:text-red-400"
 						onclick={() => setStopPin(null)}
 						disabled={savingPin}
 					>
 						Remove stop pin
 					</button>
 				{/if}
-				{#if pinError}<p role="alert" class="text-xs font-medium text-red-700">{pinError}</p>{/if}
+				{#if pinError}<p role="alert" class="text-xs font-medium text-red-700 dark:text-red-400">
+						{pinError}
+					</p>{/if}
 			</div>
 		{/if}
 
@@ -759,14 +795,16 @@
 				action="?/moveRouteToGroup"
 				use:enhance
 				bind:this={moveForm}
-				class="flex items-center justify-between gap-2 text-xs text-slate-500"
+				class="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400"
 			>
 				<input type="hidden" name="routeId" value={route.id} />
-				<label for="route-{route.id}-group" class="font-medium text-slate-600">Group</label>
+				<label for="route-{route.id}-group" class="font-medium text-slate-600 dark:text-slate-400">
+					Group
+				</label>
 				<select
 					id="route-{route.id}-group"
 					name="groupId"
-					class="min-w-0 max-w-48 flex-1 rounded-lg border border-slate-200 bg-slate-50 py-1 pr-7 pl-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 focus:border-teal-500 focus:bg-white focus:outline-none"
+					class="min-w-0 max-w-48 flex-1 rounded-lg border border-slate-200 bg-slate-50 py-1 pr-7 pl-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 focus:border-teal-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:border-slate-600 dark:focus:border-teal-400 dark:focus:bg-slate-950"
 					onchange={() => moveForm?.requestSubmit()}
 					value={route.routeGroupId ?? ''}
 				>

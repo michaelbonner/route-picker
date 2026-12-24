@@ -11,7 +11,9 @@
 	import RouteGroup from '#lib/components/RouteGroup.svelte';
 	import RouteSection from '#lib/components/RouteSection.svelte';
 	import whichRouteIsFaster from '#lib/images/car-route.svg';
+	import whichRouteIsFasterDark from '#lib/images/car-route-dark.svg';
 	import whichRouteIsFasterScreenshot from '#lib/images/which-route-is-faster-screenshot.avif';
+	import whichRouteIsFasterScreenshotDark from '#lib/images/which-route-is-faster-screenshot-dark.avif';
 
 	/**
 	 * @typedef {Object} Props
@@ -172,9 +174,13 @@
 {#if page.data.session}
 	{#if routes.length === 0 && groups.length === 0}
 		<section class="mx-auto grid max-w-2xl gap-6">
-			<div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-				<h1 class="text-2xl font-semibold tracking-tight text-slate-900">Add your first route</h1>
-				<p class="mt-2 text-slate-600">
+			<div
+				class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none dark:inset-ring dark:inset-ring-white/5"
+			>
+				<h1 class="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+					Add your first route
+				</h1>
+				<p class="mt-2 text-slate-600 dark:text-slate-400">
 					Think of a trip you make often, and one way you could take. You'll add the alternatives
 					next.
 				</p>
@@ -191,7 +197,10 @@
 						)}
 						class="grid gap-2"
 					>
-						<label for="new-route-name" class="text-sm font-medium text-slate-700">
+						<label
+							for="new-route-name"
+							class="text-sm font-medium text-slate-700 dark:text-slate-300"
+						>
 							Route name
 						</label>
 						<div class="flex min-w-0 gap-2">
@@ -203,18 +212,20 @@
 								placeholder="e.g. To work via 6th South"
 								bind:value={newRouteName}
 								oninput={() => (createRouteError = '')}
-								class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-3 text-base outline-none placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-200"
+								class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-3 text-base outline-none placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-400 dark:focus:ring-teal-500/30"
 							/>
 							<button
 								type="submit"
-								class="shrink-0 rounded-lg bg-slate-900 px-4 font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-40"
+								class="shrink-0 rounded-lg bg-slate-900 px-4 font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-40 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
 								disabled={isCreatingRoute || !newRouteName.trim()}
 							>
 								Add route
 							</button>
 						</div>
 						{#if createRouteError}
-							<p class="text-sm font-medium text-red-700" role="alert">{createRouteError}</p>
+							<p class="text-sm font-medium text-red-700 dark:text-red-400" role="alert">
+								{createRouteError}
+							</p>
 						{/if}
 					</form>
 				</div>
@@ -222,14 +233,16 @@
 
 			<ol class="grid gap-4 sm:grid-cols-3">
 				{#each steps as step, i (step.title)}
-					<li class="rounded-2xl border border-slate-200 bg-white/60 p-4">
+					<li
+						class="rounded-2xl border border-slate-200 bg-white/60 p-4 dark:border-slate-800 dark:bg-slate-900/60 dark:inset-ring dark:inset-ring-white/5"
+					>
 						<span
-							class="flex size-7 items-center justify-center rounded-full bg-teal-100 text-sm font-semibold text-teal-800"
+							class="flex size-7 items-center justify-center rounded-full bg-teal-100 text-sm font-semibold text-teal-800 dark:bg-teal-500/15 dark:text-teal-300"
 						>
 							{i + 1}
 						</span>
-						<h3 class="mt-3 font-semibold text-slate-900">{step.title}</h3>
-						<p class="mt-1 text-sm text-slate-600">{step.body}</p>
+						<h3 class="mt-3 font-semibold text-slate-900 dark:text-slate-100">{step.title}</h3>
+						<p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{step.body}</p>
 					</li>
 				{/each}
 			</ol>
@@ -248,7 +261,7 @@
 			{#if driveOptions.length > 0}
 				<button
 					type="button"
-					class="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-teal-700 px-5 py-4 text-left text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 active:scale-[0.99] sm:px-6"
+					class="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-teal-700 px-5 py-4 text-left text-white shadow-sm transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 active:scale-[0.99] sm:px-6 dark:shadow-none dark:hover:bg-teal-600 dark:focus-visible:outline-teal-400"
 					bind:this={driveNowButton}
 					onclick={openDriveNow}
 				>
@@ -280,12 +293,14 @@
 			{/if}
 
 			<section
-				class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5"
+				class="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900 dark:inset-ring dark:inset-ring-white/5"
 				aria-labelledby="new-group-heading"
 			>
 				<div>
-					<h2 id="new-group-heading" class="font-semibold text-slate-900">New group</h2>
-					<p class="text-sm text-slate-600">
+					<h2 id="new-group-heading" class="font-semibold text-slate-900 dark:text-slate-100">
+						New group
+					</h2>
+					<p class="text-sm text-slate-600 dark:text-slate-400">
 						Groups keep alternatives for the same trip together, like "Morning commute" or "Home
 						from the gym", so each trip gets its own comparison.
 					</p>
@@ -311,18 +326,20 @@
 						placeholder="Group name"
 						bind:value={newGroupName}
 						oninput={() => (createGroupError = '')}
-						class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-200"
+						class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-400 dark:focus:ring-teal-500/30"
 					/>
 					<button
 						type="submit"
-						class="shrink-0 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-40"
+						class="shrink-0 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
 						disabled={isCreatingGroup || !newGroupName.trim()}
 					>
 						Create group
 					</button>
 				</form>
 				{#if createGroupError}
-					<p class="text-sm font-medium text-red-700" role="alert">{createGroupError}</p>
+					<p class="text-sm font-medium text-red-700 dark:text-red-400" role="alert">
+						{createGroupError}
+					</p>
 				{/if}
 			</section>
 		</div>
@@ -331,17 +348,19 @@
 	<div class="grid gap-16 sm:gap-24">
 		<section class="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
 			<div>
-				<h1 class="text-4xl font-bold tracking-tight text-balance text-slate-900 sm:text-5xl">
+				<h1
+					class="text-4xl font-bold tracking-tight text-balance text-slate-900 sm:text-5xl dark:text-slate-100"
+				>
 					Stop guessing which way is faster.
 				</h1>
-				<p class="mt-4 max-w-xl text-lg text-pretty text-slate-600">
+				<p class="mt-4 max-w-xl text-lg text-pretty text-slate-600 dark:text-slate-400">
 					Time the routes you actually drive, and let the averages settle it. It's just saveable
 					timers — the most boring, most honest way to find your fastest commute.
 				</p>
 				<div class="mt-8 flex flex-wrap items-center gap-3">
 					<button
 						type="button"
-						class="inline-flex items-center gap-3 rounded-xl bg-slate-900 px-6 py-3.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-slate-800"
+						class="inline-flex items-center gap-3 rounded-xl bg-slate-900 px-6 py-3.5 text-base font-semibold text-white shadow-sm transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:shadow-none dark:hover:bg-white"
 						onclick={signIn}
 					>
 						<svg class="size-5 rounded-sm bg-white p-0.5" viewBox="0 0 24 24" aria-hidden="true">
@@ -367,12 +386,12 @@
 					{#if passkeySupported}
 						<button
 							type="button"
-							class="inline-flex items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-5 py-3.5 text-base font-semibold text-slate-800 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-40"
+							class="inline-flex items-center gap-2.5 rounded-xl border border-slate-300 bg-white px-5 py-3.5 text-base font-semibold text-slate-800 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:shadow-none dark:hover:bg-slate-800"
 							onclick={signInWithPasskey}
 							disabled={isSigningInWithPasskey}
 						>
 							<svg
-								class="size-5 text-slate-600"
+								class="size-5 text-slate-600 dark:text-slate-400"
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
@@ -392,33 +411,37 @@
 				{#if passkeyError}
 					<p
 						role="alert"
-						class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+						class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-200"
 					>
 						{passkeyError}
 					</p>
 				{/if}
 			</div>
-			<img
-				class="mx-auto w-full max-w-sm"
-				src={whichRouteIsFaster}
-				alt="A car choosing between two routes"
-			/>
+			<picture class="mx-auto w-full max-w-sm">
+				<source srcset={whichRouteIsFasterDark} media="(prefers-color-scheme: dark)" />
+				<img class="w-full" src={whichRouteIsFaster} alt="A car choosing between two routes" />
+			</picture>
 		</section>
 
 		<section aria-labelledby="how-it-works">
-			<h2 id="how-it-works" class="text-2xl font-semibold tracking-tight text-slate-900">
+			<h2
+				id="how-it-works"
+				class="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100"
+			>
 				How it works
 			</h2>
 			<ol class="mt-6 grid gap-4 md:grid-cols-3">
 				{#each steps as step, i (step.title)}
-					<li class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+					<li
+						class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:shadow-none dark:inset-ring dark:inset-ring-white/5"
+					>
 						<span
-							class="flex size-8 items-center justify-center rounded-full bg-teal-100 font-semibold text-teal-800"
+							class="flex size-8 items-center justify-center rounded-full bg-teal-100 font-semibold text-teal-800 dark:bg-teal-500/15 dark:text-teal-300"
 						>
 							{i + 1}
 						</span>
-						<h3 class="mt-4 font-semibold text-slate-900">{step.title}</h3>
-						<p class="mt-1 text-slate-600">{step.body}</p>
+						<h3 class="mt-4 font-semibold text-slate-900 dark:text-slate-100">{step.title}</h3>
+						<p class="mt-1 text-slate-600 dark:text-slate-400">{step.body}</p>
 					</li>
 				{/each}
 			</ol>
@@ -429,7 +452,7 @@
 				href={whichRouteIsFasterScreenshot}
 				target="_blank"
 				rel="external noopener noreferrer"
-				class="block overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-sm"
+				class="block overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-sm dark:hidden"
 			>
 				<img
 					src={whichRouteIsFasterScreenshot}
@@ -438,7 +461,20 @@
 					loading="lazy"
 				/>
 			</a>
-			<figcaption class="mt-3 text-center text-sm text-slate-500">
+			<a
+				href={whichRouteIsFasterScreenshotDark}
+				target="_blank"
+				rel="external noopener noreferrer"
+				class="hidden overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 p-2 inset-ring inset-ring-white/5 dark:block"
+			>
+				<img
+					src={whichRouteIsFasterScreenshotDark}
+					alt="Screenshot of the app showing two routes with their trip times"
+					class="rounded-xl"
+					loading="lazy"
+				/>
+			</a>
+			<figcaption class="mt-3 text-center text-sm text-slate-500 dark:text-slate-400">
 				Two routes, a handful of trips each, and a clear winner.
 			</figcaption>
 		</figure>

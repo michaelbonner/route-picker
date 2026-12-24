@@ -4,7 +4,8 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="robots" content="noindex" />
-		<meta name="theme-color" content="#ffffff" />
+		<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#020617" media="(prefers-color-scheme: dark)" />
 		<title>Something went wrong | Which Route Is Faster</title>
 		<link rel="icon" type="image/png" href="/favicon.png" />
 		<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
@@ -24,6 +25,7 @@
 			html {
 				background: #f8fafc;
 				color: #0f172b;
+				color-scheme: light dark;
 				-webkit-font-smoothing: antialiased;
 				-webkit-tap-highlight-color: transparent;
 			}
@@ -221,6 +223,51 @@
 
 				.button {
 					width: auto;
+				}
+			}
+
+			@media (prefers-color-scheme: dark) {
+				html {
+					background: #020617;
+					color: #f1f5f9;
+				}
+
+				header {
+					border-bottom-color: #1e293b;
+					background: rgba(2, 6, 23, 0.8);
+				}
+
+				.brand {
+					color: #f1f5f9;
+				}
+
+				.icon {
+					border-color: #1e293b;
+					background: #0f172a;
+					color: #f87171;
+				}
+
+				.status,
+				.lead {
+					color: #94a3b8;
+				}
+
+				.secondary {
+					border-color: #334155;
+					background: #0f172a;
+					color: #e2e8f0;
+				}
+
+				.secondary:hover {
+					background: #1e293b;
+				}
+
+				footer {
+					border-top-color: #1e293b;
+				}
+
+				footer .container {
+					color: #94a3b8;
 				}
 			}
 
