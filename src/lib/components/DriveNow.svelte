@@ -109,7 +109,17 @@
 			cancelled = true;
 		};
 	});
+
+	const handleWindowKeydown = (event: KeyboardEvent) => {
+		if (event.key !== 'Escape' || event.defaultPrevented) return;
+		const target = event.target as HTMLElement | null;
+		if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+		event.preventDefault();
+		onexit();
+	};
 </script>
+
+<svelte:window onkeydown={handleWindowKeydown} />
 
 {#snippet chevron()}
 	<svg
@@ -198,25 +208,25 @@
 	</div>
 
 	{#if step === 'group'}
-		<h2
+		<h1
 			id="drive-now-heading"
 			bind:this={heading}
 			tabindex="-1"
 			class="text-2xl font-semibold tracking-tight text-slate-900 outline-none"
 		>
 			Where are you headed?
-		</h2>
+		</h1>
 	{:else if step === 'route' && group}
 		<div>
 			<p class="text-sm font-medium text-slate-500">{group.name}</p>
-			<h2
+			<h1
 				id="drive-now-heading"
 				bind:this={heading}
 				tabindex="-1"
 				class="text-2xl font-semibold tracking-tight text-slate-900 outline-none"
 			>
 				Which route are you taking?
-			</h2>
+			</h1>
 		</div>
 	{/if}
 
@@ -309,55 +319,71 @@
 		<div class="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
 			<div>
 				<p class="text-sm font-medium text-slate-500">{group.name}</p>
-				<h2
+				<h1
 					id="drive-now-heading"
 					bind:this={heading}
 					tabindex="-1"
-					class="text-2xl leading-tight font-semibold tracking-tight break-words text-slate-900 outline-none"
+					class="text-2xl leading-tight font-bold tracking-tight break-words text-slate-900 outline-none sm:text-3xl"
 				>
 					{selected.route.name}
-				</h2>
+				</h1>
 			</div>
 
-			{#if selected.stats.averageSeconds !== null}
-				<dl
-					class="grid grid-cols-3 divide-x divide-slate-100 rounded-xl bg-slate-50 py-2 text-center"
-				>
-					<div class="px-2">
-						<dt class="text-xs font-medium tracking-wide text-slate-500 uppercase">Average</dt>
-						<dd class="text-lg font-semibold text-slate-900 tabular-nums">
-							{formatDuration(selected.stats.averageSeconds)}
-						</dd>
-					</div>
-					<div class="px-2">
-						<dt class="text-xs font-medium tracking-wide text-slate-500 uppercase">Best</dt>
-						<dd class="text-lg font-semibold text-slate-900 tabular-nums">
-							{formatDuration(selected.stats.bestSeconds ?? 0)}
-						</dd>
-					</div>
-					<div class="px-2">
-						<dt class="text-xs font-medium tracking-wide text-slate-500 uppercase">Trips</dt>
-						<dd class="text-lg font-semibold text-slate-900 tabular-nums">
-							{selected.stats.tripCount}
-						</dd>
-					</div>
-				</dl>
-				{#if selected.isFastest}
-					<p class="text-sm font-medium text-emerald-700">
-						The fastest route in this group so far.
-					</p>
-				{:else if fastestOption && fastestOption.stats.averageSeconds !== null}
-					<p class="text-sm text-slate-600">
-						Fastest so far: <span class="font-medium text-slate-900">
-							{fastestOption.route.name}
-						</span>
-						({formatDuration(fastestOption.stats.averageSeconds)} avg)
+			{#if !selectedTrip}
+				{#if selected.stats.averageSeconds !== null}
+					<dl
+						class="grid grid-cols-3 divide-x divide-slate-200/80 rounded-xl bg-slate-50 py-2.5 text-center"
+					>
+						<div class="px-2">
+							<dt class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+								Average
+							</dt>
+							<dd
+								class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums"
+							>
+								{formatDuration(selected.stats.averageSeconds)}
+							</dd>
+						</div>
+						<div class="px-2">
+							<dt class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+								Best
+							</dt>
+							<dd
+								class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums"
+							>
+								{formatDuration(selected.stats.bestSeconds ?? 0)}
+							</dd>
+						</div>
+						<div class="px-2">
+							<dt class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+								Trips
+							</dt>
+							<dd
+								class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums"
+							>
+								{selected.stats.tripCount}
+							</dd>
+						</div>
+					</dl>
+					{#if selected.isFastest}
+						<p class="text-sm font-medium text-emerald-700">
+							The fastest route in this group so far.
+						</p>
+					{:else if fastestOption && fastestOption.stats.averageSeconds !== null}
+						<p class="text-sm text-slate-600">
+							Fastest so far: <span class="font-medium text-slate-900">
+								{fastestOption.route.name}
+							</span>
+							(<span class="font-mono tabular-nums">
+								{formatDuration(fastestOption.stats.averageSeconds)}
+							</span> avg)
+						</p>
+					{/if}
+				{:else}
+					<p class="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
+						No trips on this route yet. This one will be the first.
 					</p>
 				{/if}
-			{:else}
-				<p class="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
-					No trips on this route yet. This one will be the first.
-				</p>
 			{/if}
 
 			{#if savedTrip}
@@ -365,7 +391,7 @@
 					class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3"
 					role="status"
 				>
-					<p class="font-semibold text-emerald-800">
+					<p class="font-semibold text-emerald-800 tabular-nums">
 						Trip saved{savedTrip.seconds !== null ? ` · ${formatDuration(savedTrip.seconds)}` : ''}
 					</p>
 					<button
@@ -384,7 +410,13 @@
 				</p>
 			{/if}
 
-			<Timer routeId={selected.route.id} routeName={selected.route.name} {stopPin} {stopRadius} />
+			<Timer
+				routeId={selected.route.id}
+				routeName={selected.route.name}
+				{stopPin}
+				{stopRadius}
+				variant="drive"
+			/>
 		</div>
 
 		{@render tripsInProgress()}
