@@ -111,7 +111,7 @@
 		bind:this={trigger}
 		id={triggerId}
 		type="button"
-		class="flex items-center gap-2 rounded-full py-1 pr-2 pl-1 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600 aria-expanded:bg-slate-100"
+		class="flex items-center gap-2 rounded-full py-1 pr-2 pl-1 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600 aria-expanded:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:outline-teal-400 dark:aria-expanded:bg-slate-800"
 		aria-haspopup="menu"
 		aria-expanded={open}
 		aria-controls={open ? menuId : undefined}
@@ -119,7 +119,7 @@
 		onkeydown={onTriggerKeydown}
 	>
 		<span
-			class="flex size-8 items-center justify-center rounded-full bg-teal-100 font-semibold text-teal-800"
+			class="flex size-8 items-center justify-center rounded-full bg-teal-100 font-semibold text-teal-800 dark:bg-teal-500/15 dark:text-teal-300"
 			aria-hidden="true"
 		>
 			{initial}
@@ -127,7 +127,9 @@
 		<span class="hidden max-w-40 truncate sm:block">{displayName}</span>
 		<span class="sr-only sm:hidden">Account menu for {displayName}</span>
 		<svg
-			class="size-4 text-slate-500 transition-transform {open ? 'rotate-180' : ''}"
+			class="size-4 text-slate-500 transition-transform dark:text-slate-400 {open
+				? 'rotate-180'
+				: ''}"
 			viewBox="0 0 20 20"
 			fill="currentColor"
 			aria-hidden="true"
@@ -144,14 +146,14 @@
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			tabindex="-1"
-			class="absolute right-0 z-50 mt-2 w-60 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg ring-1 ring-black/5 focus:outline-none"
+			class="absolute right-0 z-50 mt-2 w-60 max-w-[calc(100vw-2rem)] origin-top-right rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg ring-1 ring-black/5 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:shadow-none dark:ring-white/10"
 			onkeydown={onMenuKeydown}
 		>
-			<div class="border-b border-slate-100 px-3 pt-1.5 pb-2.5">
-				<p class="text-xs text-slate-500">Signed in as</p>
-				<p class="truncate text-sm font-medium text-slate-800">{displayName}</p>
+			<div class="border-b border-slate-100 px-3 pt-1.5 pb-2.5 dark:border-slate-800">
+				<p class="text-xs text-slate-500 dark:text-slate-400">Signed in as</p>
+				<p class="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{displayName}</p>
 				{#if showEmail}
-					<p class="truncate text-xs text-slate-500">{trimmedEmail}</p>
+					<p class="truncate text-xs text-slate-500 dark:text-slate-400">{trimmedEmail}</p>
 				{/if}
 			</div>
 			<div bind:this={menu} id={menuId} role="menu" aria-labelledby={triggerId} class="pt-1.5">
@@ -160,13 +162,13 @@
 					role="menuitem"
 					tabindex="-1"
 					aria-current={isOnPasskeysPage ? 'page' : undefined}
-					class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 {isOnPasskeysPage
-						? 'font-semibold text-teal-900'
-						: 'text-slate-700'}"
+					class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 dark:hover:bg-slate-800 dark:focus-visible:bg-slate-800 dark:focus-visible:outline-teal-400 {isOnPasskeysPage
+						? 'font-semibold text-teal-900 dark:text-teal-300'
+						: 'text-slate-700 dark:text-slate-200'}"
 					onclick={() => closeMenu(isOnPasskeysPage)}
 				>
 					<svg
-						class="size-4 text-slate-500"
+						class="size-4 text-slate-500 dark:text-slate-400"
 						viewBox="0 0 24 24"
 						fill="none"
 						stroke="currentColor"
@@ -185,11 +187,11 @@
 					type="button"
 					role="menuitem"
 					tabindex="-1"
-					class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600"
+					class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus-visible:bg-slate-800 dark:focus-visible:outline-teal-400"
 					onclick={signOut}
 				>
 					<svg
-						class="size-4 text-slate-500"
+						class="size-4 text-slate-500 dark:text-slate-400"
 						viewBox="0 0 24 24"
 						fill="none"
 						stroke="currentColor"

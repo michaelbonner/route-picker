@@ -123,7 +123,7 @@
 
 {#snippet chevron()}
 	<svg
-		class="size-6 shrink-0 text-slate-400"
+		class="size-6 shrink-0 text-slate-400 dark:text-slate-500"
 		viewBox="0 0 20 20"
 		fill="currentColor"
 		aria-hidden="true"
@@ -144,9 +144,9 @@
 				<li>
 					<button
 						type="button"
-						class="flex min-h-16 w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-teal-600 {isRunning
-							? 'border-teal-300 bg-teal-50 hover:bg-teal-100'
-							: 'border-amber-300 bg-amber-50 hover:bg-amber-100'}"
+						class="flex min-h-16 w-full items-center gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-teal-600 dark:focus-visible:outline-teal-400 {isRunning
+							? 'border-teal-300 bg-teal-50 hover:bg-teal-100 dark:border-teal-500/30 dark:bg-teal-950/50 dark:hover:bg-teal-950/80'
+							: 'border-amber-300 bg-amber-50 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-950/50 dark:hover:bg-amber-950/80'}"
 						onclick={() => select({ group: groupKey, route: trip.routeId })}
 					>
 						<span
@@ -157,11 +157,13 @@
 						></span>
 						<span class="min-w-0 flex-1">
 							<span
-								class="block text-sm font-medium {isRunning ? 'text-teal-800' : 'text-amber-800'}"
+								class="block text-sm font-medium {isRunning
+									? 'text-teal-800 dark:text-teal-300'
+									: 'text-amber-800 dark:text-amber-300'}"
 							>
 								{isRunning ? 'Trip in progress' : 'Finished trip to save'}
 							</span>
-							<span class="block truncate text-lg font-semibold text-slate-900">
+							<span class="block truncate text-lg font-semibold text-slate-900 dark:text-slate-100">
 								{trip.routeName}
 							</span>
 						</span>
@@ -178,7 +180,7 @@
 		{#if canGoBack}
 			<button
 				type="button"
-				class="-ml-2 inline-flex min-h-12 py-2 items-center gap-1 rounded-xl px-3 text-base font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600"
+				class="-ml-2 inline-flex min-h-12 items-center gap-1 rounded-xl px-3 py-2 text-base font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:outline-teal-400"
 				onclick={onback}
 			>
 				<svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -191,11 +193,13 @@
 				{backLabel}
 			</button>
 		{:else}
-			<span class="text-sm font-semibold tracking-wide text-teal-700 uppercase">Drive now</span>
+			<span class="text-sm font-semibold tracking-wide text-teal-700 uppercase dark:text-teal-400">
+				Drive now
+			</span>
 		{/if}
 		<button
 			type="button"
-			class="-mr-2 inline-flex min-h-12 py-2 items-center gap-1.5 rounded-xl px-3 text-base font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600"
+			class="-mr-2 inline-flex min-h-12 items-center gap-1.5 rounded-xl px-3 py-2 text-base font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600 dark:text-slate-300 dark:hover:bg-slate-800 dark:focus-visible:outline-teal-400"
 			onclick={onexit}
 		>
 			<svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -212,18 +216,18 @@
 			id="drive-now-heading"
 			bind:this={heading}
 			tabindex="-1"
-			class="text-2xl font-semibold tracking-tight text-slate-900 outline-none"
+			class="text-2xl font-semibold tracking-tight text-slate-900 outline-none dark:text-slate-100"
 		>
 			Where are you headed?
 		</h1>
 	{:else if step === 'route' && group}
 		<div>
-			<p class="text-sm font-medium text-slate-500">{group.name}</p>
+			<p class="text-sm font-medium text-slate-500 dark:text-slate-400">{group.name}</p>
 			<h1
 				id="drive-now-heading"
 				bind:this={heading}
 				tabindex="-1"
-				class="text-2xl font-semibold tracking-tight text-slate-900 outline-none"
+				class="text-2xl font-semibold tracking-tight text-slate-900 outline-none dark:text-slate-100"
 			>
 				Which route are you taking?
 			</h1>
@@ -238,18 +242,20 @@
 				<li>
 					<button
 						type="button"
-						class="flex min-h-20 w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:bg-teal-50/40 focus-visible:outline-2 focus-visible:outline-teal-600 active:scale-[0.99] sm:p-5"
+						class="flex min-h-20 w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:bg-teal-50/40 focus-visible:outline-2 focus-visible:outline-teal-600 active:scale-[0.99] sm:p-5 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none dark:inset-ring dark:inset-ring-white/5 dark:hover:border-teal-500/60 dark:hover:bg-slate-800/80 dark:focus-visible:outline-teal-400"
 						onclick={() => select({ group: option.key })}
 					>
 						<span class="min-w-0 flex-1">
-							<span class="block text-lg leading-snug font-semibold break-words text-slate-900">
+							<span
+								class="block text-lg leading-snug font-semibold break-words text-slate-900 dark:text-slate-100"
+							>
 								{option.name}
 							</span>
-							<span class="mt-1 block text-sm text-slate-600">
+							<span class="mt-1 block text-sm text-slate-600 dark:text-slate-400">
 								{pluralize(option.routes.length, 'route')} · {formatLastDriven(option.lastDriven)}
 							</span>
 							{#if option.fastestRouteName}
-								<span class="mt-0.5 block truncate text-sm text-emerald-700">
+								<span class="mt-0.5 block truncate text-sm text-emerald-700 dark:text-emerald-400">
 									Fastest so far: {option.fastestRouteName}
 								</span>
 							{/if}
@@ -266,40 +272,42 @@
 				<li>
 					<button
 						type="button"
-						class="flex min-h-20 w-full items-center gap-3 rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:bg-teal-50/40 focus-visible:outline-2 focus-visible:outline-teal-600 active:scale-[0.99] sm:p-5 {option.isFastest
-							? 'border-emerald-300'
-							: 'border-slate-200'}"
+						class="flex min-h-20 w-full items-center gap-3 rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:border-teal-400 hover:bg-teal-50/40 focus-visible:outline-2 focus-visible:outline-teal-600 active:scale-[0.99] sm:p-5 dark:bg-slate-900 dark:shadow-none dark:inset-ring dark:inset-ring-white/5 dark:hover:border-teal-500/60 dark:hover:bg-slate-800/80 dark:focus-visible:outline-teal-400 {option.isFastest
+							? 'border-emerald-300 dark:border-emerald-500/40'
+							: 'border-slate-200 dark:border-slate-800'}"
 						onclick={() => select({ group: group.key, route: option.route.id })}
 					>
 						<span class="min-w-0 flex-1">
 							<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-								<span class="text-lg leading-snug font-semibold break-words text-slate-900">
+								<span
+									class="text-lg leading-snug font-semibold break-words text-slate-900 dark:text-slate-100"
+								>
 									{option.route.name}
 								</span>
 								{#if option.isFastest}
 									<span
-										class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800"
+										class="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"
 									>
 										Fastest
 									</span>
 								{/if}
 								{#if activeTrip?.endTime === null}
 									<span
-										class="rounded-full bg-teal-100 px-2 py-0.5 text-xs font-semibold text-teal-800"
+										class="rounded-full bg-teal-100 px-2 py-0.5 text-xs font-semibold text-teal-800 dark:bg-teal-500/15 dark:text-teal-300"
 									>
 										Timing now
 									</span>
 								{:else if activeTrip}
 									<span
-										class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800"
+										class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"
 									>
 										Unsaved trip
 									</span>
 								{/if}
 							</span>
-							<span class="mt-1 block text-sm text-slate-600">
+							<span class="mt-1 block text-sm text-slate-600 dark:text-slate-400">
 								{#if option.stats.averageSeconds !== null}
-									<span class="font-semibold text-slate-900 tabular-nums">
+									<span class="font-semibold text-slate-900 tabular-nums dark:text-slate-100">
 										{formatDuration(option.stats.averageSeconds)}
 									</span>
 									avg · {pluralize(option.stats.tripCount, 'trip')} · {formatLastDriven(
@@ -316,14 +324,16 @@
 			{/each}
 		</ul>
 	{:else if selected && group}
-		<div class="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+		<div
+			class="grid gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900 dark:shadow-none dark:inset-ring dark:inset-ring-white/5"
+		>
 			<div>
-				<p class="text-sm font-medium text-slate-500">{group.name}</p>
+				<p class="text-sm font-medium text-slate-500 dark:text-slate-400">{group.name}</p>
 				<h1
 					id="drive-now-heading"
 					bind:this={heading}
 					tabindex="-1"
-					class="text-2xl leading-tight font-bold tracking-tight break-words text-slate-900 outline-none sm:text-3xl"
+					class="text-2xl leading-tight font-bold tracking-tight break-words text-slate-900 outline-none sm:text-3xl dark:text-slate-100"
 				>
 					{selected.route.name}
 				</h1>
@@ -332,46 +342,52 @@
 			{#if !selectedTrip}
 				{#if selected.stats.averageSeconds !== null}
 					<dl
-						class="grid grid-cols-3 divide-x divide-slate-200/80 rounded-xl bg-slate-50 py-2.5 text-center"
+						class="grid grid-cols-3 divide-x divide-slate-200/80 rounded-xl bg-slate-50 py-2.5 text-center dark:divide-slate-800 dark:bg-slate-950/60"
 					>
 						<div class="px-2">
-							<dt class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+							<dt
+								class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400"
+							>
 								Average
 							</dt>
 							<dd
-								class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums"
+								class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-slate-100"
 							>
 								{formatDuration(selected.stats.averageSeconds)}
 							</dd>
 						</div>
 						<div class="px-2">
-							<dt class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+							<dt
+								class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400"
+							>
 								Best
 							</dt>
 							<dd
-								class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums"
+								class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-slate-100"
 							>
 								{formatDuration(selected.stats.bestSeconds ?? 0)}
 							</dd>
 						</div>
 						<div class="px-2">
-							<dt class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+							<dt
+								class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400"
+							>
 								Trips
 							</dt>
 							<dd
-								class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums"
+								class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-slate-100"
 							>
 								{selected.stats.tripCount}
 							</dd>
 						</div>
 					</dl>
 					{#if selected.isFastest}
-						<p class="text-sm font-medium text-emerald-700">
+						<p class="text-sm font-medium text-emerald-700 dark:text-emerald-400">
 							The fastest route in this group so far.
 						</p>
 					{:else if fastestOption && fastestOption.stats.averageSeconds !== null}
-						<p class="text-sm text-slate-600">
-							Fastest so far: <span class="font-medium text-slate-900">
+						<p class="text-sm text-slate-600 dark:text-slate-400">
+							Fastest so far: <span class="font-medium text-slate-900 dark:text-slate-100">
 								{fastestOption.route.name}
 							</span>
 							(<span class="font-mono tabular-nums">
@@ -380,7 +396,9 @@
 						</p>
 					{/if}
 				{:else}
-					<p class="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600">
+					<p
+						class="rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-600 dark:bg-slate-950/60 dark:text-slate-400"
+					>
 						No trips on this route yet. This one will be the first.
 					</p>
 				{/if}
@@ -388,22 +406,22 @@
 
 			{#if savedTrip}
 				<div
-					class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3"
+					class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-500/30 dark:bg-emerald-950/50"
 					role="status"
 				>
-					<p class="font-semibold text-emerald-800 tabular-nums">
+					<p class="font-semibold text-emerald-800 tabular-nums dark:text-emerald-300">
 						Trip saved{savedTrip.seconds !== null ? ` · ${formatDuration(savedTrip.seconds)}` : ''}
 					</p>
 					<button
 						type="button"
-						class="min-h-12 shrink-0 rounded-xl bg-emerald-700 px-5 font-semibold text-white transition-colors hover:bg-emerald-800"
+						class="min-h-12 shrink-0 rounded-xl bg-emerald-700 px-5 font-semibold text-white transition-colors hover:bg-emerald-800 dark:hover:bg-emerald-600"
 						onclick={onexit}
 					>
 						Done
 					</button>
 				</div>
 			{:else if !selectedTrip}
-				<p class="text-sm text-slate-600">
+				<p class="text-sm text-slate-600 dark:text-slate-400">
 					{stopPin
 						? 'The timer stops by itself when you reach your auto-stop pin.'
 						: 'Tap Stop when you arrive. Set an auto-stop pin from All routes to stop it automatically.'}

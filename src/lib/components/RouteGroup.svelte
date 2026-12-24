@@ -121,9 +121,9 @@
 				name="name"
 				bind:value={editingName}
 				onkeydown={handleKeydown}
-				class="min-w-0 flex-1 rounded-lg border bg-white px-2.5 py-1 text-lg font-semibold outline-none focus:ring-2 {editError
-					? 'border-red-500 focus:ring-red-200'
-					: 'border-teal-500 focus:ring-teal-200'}"
+				class="min-w-0 flex-1 rounded-lg border bg-white px-2.5 py-1 text-lg font-semibold outline-none focus:ring-2 dark:bg-slate-950 dark:text-slate-100 {editError
+					? 'border-red-500 focus:ring-red-200 dark:focus:ring-red-500/30'
+					: 'border-teal-500 focus:ring-teal-200 dark:border-teal-400 dark:focus:ring-teal-500/30'}"
 				disabled={isSubmitting}
 				bind:this={editInput}
 				maxlength="100"
@@ -131,14 +131,14 @@
 			/>
 			<button
 				type="submit"
-				class="rounded-lg bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+				class="rounded-lg bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
 				disabled={isSubmitting}
 			>
 				Save
 			</button>
 			<button
 				type="button"
-				class="rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-200/60 disabled:opacity-50"
+				class="rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-200/60 disabled:opacity-50 dark:text-slate-300 dark:hover:bg-slate-800"
 				onclick={cancelEdit}
 				disabled={isSubmitting}
 			>
@@ -146,7 +146,7 @@
 			</button>
 		</div>
 		{#if editError}
-			<p class="text-xs font-medium text-red-700" role="alert">{editError}</p>
+			<p class="text-xs font-medium text-red-700 dark:text-red-400" role="alert">{editError}</p>
 		{/if}
 	</form>
 {/snippet}
@@ -154,7 +154,7 @@
 {#snippet banner()}
 	{#if confirmingDelete}
 		<div
-			class="mx-2 mb-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-950 sm:mx-3"
+			class="mx-2 mb-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-950 sm:mx-3 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-200"
 			role="group"
 			aria-label="Confirm deleting group {displayName}"
 		>
@@ -177,7 +177,7 @@
 				</button>
 				<button
 					type="button"
-					class="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+					class="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
 					onclick={() => {
 						confirmingDelete = false;
 						deleteError = '';
@@ -188,7 +188,9 @@
 				</button>
 			</form>
 			{#if deleteError}
-				<p class="mt-2 text-xs font-medium text-red-700" role="alert">{deleteError}</p>
+				<p class="mt-2 text-xs font-medium text-red-700 dark:text-red-400" role="alert">
+					{deleteError}
+				</p>
 			{/if}
 		</div>
 	{/if}
@@ -210,7 +212,7 @@
 			<button
 				type="button"
 				onclick={startEdit}
-				class="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-800"
+				class="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
 				aria-label="Rename group {displayName}"
 				title="Rename group"
 			>
@@ -226,7 +228,7 @@
 
 			<button
 				type="button"
-				class="rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
+				class="rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-950/50 dark:hover:text-red-400"
 				aria-label="Delete group {displayName}"
 				aria-expanded={confirmingDelete}
 				title="Delete group"

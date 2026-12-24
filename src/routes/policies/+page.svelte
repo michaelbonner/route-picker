@@ -2,7 +2,7 @@
 	<title>Policies | Which Route Is Faster</title>
 </svelte:head>
 
-<div class="prose lg:prose-xl">
+<div class="prose lg:prose-xl dark:prose-invert">
 	<h1>Policies</h1>
 	<h2>Privacy Policy</h2>
 

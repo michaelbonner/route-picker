@@ -32,7 +32,7 @@
 <div class="flex flex-col items-center justify-center px-4 py-24 text-center">
 	<div class="mx-auto flex max-w-md flex-col items-center">
 		<div
-			class="flex size-16 items-center justify-center rounded-full border bg-white text-[#D7413D]"
+			class="flex size-16 items-center justify-center rounded-full border border-slate-200 bg-white text-[#D7413D] dark:border-slate-800 dark:bg-slate-900 dark:text-red-400 dark:inset-ring dark:inset-ring-white/5"
 		>
 			{#if is404}
 				<svg
@@ -69,11 +69,15 @@
 			{/if}
 		</div>
 
-		<p class="mt-8 text-sm font-medium text-gray-500">{page.status}</p>
+		<p class="mt-8 text-sm font-medium text-gray-500 dark:text-slate-400">{page.status}</p>
 
-		<h1 class="mt-2 text-2xl font-semibold tracking-tight">{heading}</h1>
+		<h1 class="mt-2 text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
+			{heading}
+		</h1>
 
-		<p class="mt-3 max-w-sm text-base leading-relaxed text-gray-500">{message}</p>
+		<p class="mt-3 max-w-sm text-base leading-relaxed text-gray-500 dark:text-slate-400">
+			{message}
+		</p>
 
 		<div class="mt-8 flex w-full flex-col items-center gap-3 sm:flex-row sm:justify-center">
 			<a
@@ -99,7 +103,7 @@
 			<button
 				type="button"
 				onclick={() => history.back()}
-				class="inline-flex w-full items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 sm:w-auto"
+				class="inline-flex w-full items-center justify-center gap-2 rounded-md border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 sm:w-auto dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
 			>
 				<svg
 					xmlns="http://www.w3.org/2000/svg"

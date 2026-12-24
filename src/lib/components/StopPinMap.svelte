@@ -96,6 +96,6 @@
 
 <div
 	bind:this={container}
-	class="h-56 w-full rounded-lg"
+	class="h-56 w-full rounded-lg bg-slate-100 dark:bg-slate-800"
 	aria-label="Choose an automatic stop location on the map"
 ></div>

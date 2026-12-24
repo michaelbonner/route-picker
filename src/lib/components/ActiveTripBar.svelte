@@ -18,12 +18,12 @@
 {#if tripTimers.trips.length > 0 && !isDriveNowOpen}
 	<div
 		bind:clientHeight={barHeight}
-		class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] backdrop-blur"
+		class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-none"
 		transition:fly={{ y: 80, duration: 200 }}
 		role="region"
 		aria-label="Trips in progress"
 	>
-		<ul class="mx-auto grid max-w-6xl divide-y divide-slate-100 px-4">
+		<ul class="mx-auto grid max-w-6xl divide-y divide-slate-100 px-4 dark:divide-slate-800">
 			{#each tripTimers.trips as trip (trip.routeId)}
 				{@const isRunning = trip.endTime === null}
 				{@const saveError = tripTimers.errors[trip.routeId]}
@@ -37,13 +37,13 @@
 						></span>
 						<a
 							href="#route-{trip.routeId}-heading"
-							class="min-w-0 flex-1 rounded-md focus-visible:outline-2 focus-visible:outline-teal-600"
+							class="min-w-0 flex-1 rounded-md focus-visible:outline-2 focus-visible:outline-teal-600 dark:focus-visible:outline-teal-400"
 							onclick={(event) => revealRoute(event, trip.routeId)}
 						>
-							<span class="block truncate text-sm font-semibold text-slate-900">
+							<span class="block truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
 								{trip.routeName}
 							</span>
-							<span class="block text-xs text-slate-600">
+							<span class="block text-xs text-slate-600 dark:text-slate-400">
 								{isRunning
 									? tripTimers.locationErrors[trip.routeId]
 										? 'Location unavailable · stop manually'
@@ -53,7 +53,9 @@
 									: 'Finished — not saved yet'}
 							</span>
 						</a>
-						<span class="font-mono text-xl font-bold tracking-tight text-slate-950 tabular-nums">
+						<span
+							class="font-mono text-xl font-bold tracking-tight text-slate-950 tabular-nums dark:text-slate-100"
+						>
 							{formatClock(tripTimers.elapsedSeconds(trip))}
 						</span>
 						{#if isRunning}
@@ -68,7 +70,7 @@
 							<div class="flex items-center gap-1.5">
 								<button
 									type="button"
-									class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-950 transition-colors hover:bg-amber-100 disabled:opacity-60"
+									class="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-950 transition-colors hover:bg-amber-100 disabled:opacity-60 dark:border-amber-500/40 dark:bg-amber-950/60 dark:text-amber-200 dark:hover:bg-amber-900/60"
 									onclick={() => tripTimers.resume(trip.routeId)}
 									disabled={tripTimers.isSaving(trip.routeId)}
 								>
@@ -76,7 +78,7 @@
 								</button>
 								<button
 									type="button"
-									class="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60"
+									class="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
 									onclick={() => tripTimers.save(trip.routeId)}
 									disabled={tripTimers.isSaving(trip.routeId)}
 								>
@@ -86,7 +88,9 @@
 						{/if}
 					</div>
 					{#if saveError}
-						<p class="mt-1.5 text-xs font-medium text-red-700" role="alert">{saveError}</p>
+						<p class="mt-1.5 text-xs font-medium text-red-700 dark:text-red-400" role="alert">
+							{saveError}
+						</p>
 					{/if}
 				</li>
 			{/each}

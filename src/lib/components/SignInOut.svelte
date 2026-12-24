@@ -57,13 +57,13 @@
 		<div class="flex items-center gap-2">
 			{#if passkeySupported}
 				<button
-					class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40"
+					class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
 					onclick={signInWithPasskey}
 					disabled={isSigningInWithPasskey}
 					type="button"
 				>
 					<svg
-						class="size-4 text-slate-500"
+						class="size-4 text-slate-500 dark:text-slate-400"
 						viewBox="0 0 24 24"
 						fill="none"
 						stroke="currentColor"
@@ -83,7 +83,7 @@
 				</button>
 			{/if}
 			<button
-				class="shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
+				class="shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white"
 				onclick={signIn}
 				type="button"
 			>
@@ -91,7 +91,7 @@
 			</button>
 		</div>
 		{#if passkeyError}
-			<p role="alert" class="max-w-64 text-right text-xs text-red-700">
+			<p role="alert" class="max-w-64 text-right text-xs text-red-700 dark:text-red-400">
 				{passkeyError}
 			</p>
 		{/if}
