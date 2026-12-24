@@ -25,7 +25,7 @@
 		script.async = true;
 		script.dataset.label = 'Send feedback';
 		script.dataset.position = 'right';
-		script.dataset.color = '#f58717';
+		script.dataset.color = '#0f766e';
 		if (data?.user?.name) script.dataset.name = data.user.name;
 		if (data?.user?.email) script.dataset.email = data.user.email;
 		if (data?.user?.id) script.dataset.userId = data.user.id;

@@ -66,8 +66,14 @@ class TripTimers {
 	savingIds = $state<number[]>([]);
 	errors = $state<Record<number, string>>({});
 	locationErrors = $state<Record<number, string>>({});
+	wakeLockActive = $state(false);
+	lastSaved = $state<{ routeId: number; routeName: string; seconds: number } | null>(null);
 
 	#tickId: number | null = null;
+	#savedClearId: number | null = null;
+	#wakeLock: WakeLockSentinel | null = null;
+	#wakeLockPending = false;
+	#visibilityListenerAttached = false;
 	#pathWatchIds = new Map<number, number>();
 	#arrivalFixes = new Map<number, number>();
 	#loaded = false;
@@ -86,11 +92,17 @@ class TripTimers {
 		for (const trip of this.trips) {
 			if (trip.endTime === null) this.#startPathSampling(trip.routeId);
 		}
+		this.#attachVisibilityListener();
 		this.#syncTick();
+		void this.#syncWakeLock();
 	}
 
 	get(routeId: number) {
 		return this.trips.find((trip) => trip.routeId === routeId);
+	}
+
+	runningOtherThan(routeId: number) {
+		return this.trips.find((trip) => trip.routeId !== routeId && trip.endTime === null);
 	}
 
 	elapsedSeconds(trip: ActiveTrip) {
@@ -124,9 +136,31 @@ class TripTimers {
 		});
 		delete this.errors[routeId];
 		delete this.locationErrors[routeId];
+		if (this.lastSaved?.routeId === routeId) this.lastSaved = null;
+
+		this.#attachVisibilityListener();
+		this.#startPathSampling(routeId);
+		this.#syncTick();
+		void this.#syncWakeLock();
+		this.#persist();
+	}
+
+	// Resumes a trip that was stopped by mistake: keeps startTime intact so elapsed
+	// time reflects the continuous drive, and resets hasLeftStopArea so auto-stop
+	// does not immediately re-trigger while still inside the stop radius.
+	resume(routeId: number) {
+		const trip = this.get(routeId);
+		if (!trip || trip.endTime === null || this.isSaving(routeId)) return;
+
+		trip.endTime = null;
+		trip.endLocation = null;
+		trip.hasLeftStopArea = false;
+		delete this.errors[routeId];
+		delete this.locationErrors[routeId];
 
 		this.#startPathSampling(routeId);
 		this.#syncTick();
+		void this.#syncWakeLock();
 		this.#persist();
 	}
 
@@ -147,6 +181,7 @@ class TripTimers {
 				}
 			});
 		this.#syncTick();
+		void this.#syncWakeLock();
 		this.#persist();
 	}
 
@@ -156,12 +191,16 @@ class TripTimers {
 		delete this.errors[routeId];
 		delete this.locationErrors[routeId];
 		this.#syncTick();
+		void this.#syncWakeLock();
 		this.#persist();
 	}
 
 	async save(routeId: number) {
 		const trip = this.get(routeId);
 		if (!trip || trip.endTime === null || this.isSaving(routeId)) return;
+
+		const routeName = trip.routeName;
+		const seconds = Math.max(0, (trip.endTime - trip.startTime) / 1000);
 
 		this.savingIds.push(routeId);
 		delete this.errors[routeId];
@@ -180,6 +219,14 @@ class TripTimers {
 
 		if (saved) {
 			this.discard(routeId);
+			this.lastSaved = { routeId, routeName, seconds };
+			if (browser) {
+				if (this.#savedClearId !== null) window.clearTimeout(this.#savedClearId);
+				this.#savedClearId = window.setTimeout(() => {
+					if (this.lastSaved?.routeId === routeId) this.lastSaved = null;
+					this.#savedClearId = null;
+				}, 6000);
+			}
 			// refreshAll keeps page.state, so a save doesn't close the Drive now flow
 			await refreshAll();
 		} else {
@@ -250,6 +297,59 @@ class TripTimers {
 		} else if (!anyRunning && this.#tickId !== null) {
 			window.clearInterval(this.#tickId);
 			this.#tickId = null;
+		}
+	}
+
+	#attachVisibilityListener() {
+		if (!browser || this.#visibilityListenerAttached) return;
+		this.#visibilityListenerAttached = true;
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState === 'visible') {
+				void this.#syncWakeLock();
+			}
+		});
+	}
+
+	async #syncWakeLock() {
+		if (!browser || !('wakeLock' in navigator) || !navigator.wakeLock) return;
+		const anyRunning = this.trips.some((trip) => trip.endTime === null);
+
+		if (anyRunning) {
+			if ((this.#wakeLock && !this.#wakeLock.released) || this.#wakeLockPending) return;
+			this.#wakeLockPending = true;
+			try {
+				const sentinel = await navigator.wakeLock.request('screen');
+				const stillRunning = this.trips.some((trip) => trip.endTime === null);
+				if (!stillRunning || (this.#wakeLock && !this.#wakeLock.released)) {
+					try {
+						await sentinel.release();
+					} catch {
+						// already released
+					}
+					return;
+				}
+				this.#wakeLock = sentinel;
+				this.wakeLockActive = true;
+				sentinel.addEventListener('release', () => {
+					if (this.#wakeLock === sentinel) {
+						this.#wakeLock = null;
+						this.wakeLockActive = false;
+					}
+				});
+			} catch {
+				this.wakeLockActive = false;
+			} finally {
+				this.#wakeLockPending = false;
+			}
+		} else if (this.#wakeLock) {
+			const sentinel = this.#wakeLock;
+			this.#wakeLock = null;
+			this.wakeLockActive = false;
+			try {
+				await sentinel.release();
+			} catch {
+				// already released
+			}
 		}
 	}
 

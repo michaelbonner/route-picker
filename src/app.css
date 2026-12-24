@@ -28,5 +28,16 @@
 	html {
 		@apply bg-slate-50 text-slate-900 antialiased;
 		-webkit-tap-highlight-color: transparent;
+		accent-color: var(--color-teal-700);
+	}
+
+	::selection {
+		background-color: var(--color-teal-100);
+		color: var(--color-teal-950);
+	}
+
+	input,
+	textarea {
+		caret-color: var(--color-teal-600);
 	}
 }

@@ -71,6 +71,8 @@
 	let newGroupName = $state('');
 	let isCreatingRoute = $state(false);
 	let isCreatingGroup = $state(false);
+	let createRouteError = $state('');
+	let createGroupError = $state('');
 	let isSigningInWithPasskey = $state(false);
 	let passkeyError = $state<string | null>(null);
 	let passkeySupported = $state(true);
@@ -85,7 +87,8 @@
 			field: string,
 			getValue: () => string,
 			setBusy: (busy: boolean) => void,
-			clear: () => void
+			clear: () => void,
+			setError: (error: string) => void
 		): SubmitFunction =>
 		({ formData, cancel }) => {
 			const value = getValue().trim();
@@ -95,9 +98,19 @@
 			}
 			formData.set(field, value);
 			setBusy(true);
+			setError('');
 
 			return async ({ result, update }) => {
-				if (result.type === 'success') clear();
+				if (result.type === 'success' && result.data?.success !== false) {
+					clear();
+				} else {
+					setError(
+						(result.type === 'failure' || result.type === 'success') &&
+							typeof result.data?.error === 'string'
+							? result.data.error
+							: 'Could not save. Please try again.'
+					);
+				}
 				await update({ reset: false });
 				setBusy(false);
 			};
@@ -160,7 +173,7 @@
 	{#if routes.length === 0 && groups.length === 0}
 		<section class="mx-auto grid max-w-2xl gap-6">
 			<div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-				<h2 class="text-2xl font-semibold tracking-tight text-slate-900">Add your first route</h2>
+				<h1 class="text-2xl font-semibold tracking-tight text-slate-900">Add your first route</h1>
 				<p class="mt-2 text-slate-600">
 					Think of a trip you make often, and one way you could take. You'll add the alternatives
 					next.
@@ -173,7 +186,8 @@
 							'routeName',
 							() => newRouteName,
 							(busy) => (isCreatingRoute = busy),
-							() => (newRouteName = '')
+							() => (newRouteName = ''),
+							(err) => (createRouteError = err)
 						)}
 						class="grid gap-2"
 					>
@@ -188,6 +202,7 @@
 								maxlength="100"
 								placeholder="e.g. To work via 6th South"
 								bind:value={newRouteName}
+								oninput={() => (createRouteError = '')}
 								class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-3 text-base outline-none placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-200"
 							/>
 							<button
@@ -198,6 +213,9 @@
 								Add route
 							</button>
 						</div>
+						{#if createRouteError}
+							<p class="text-sm font-medium text-red-700" role="alert">{createRouteError}</p>
+						{/if}
 					</form>
 				</div>
 			</div>
@@ -226,6 +244,7 @@
 		/>
 	{:else}
 		<div class="grid gap-6">
+			<h1 class="sr-only">Your commute routes</h1>
 			{#if driveOptions.length > 0}
 				<button
 					type="button"
@@ -278,7 +297,8 @@
 						'name',
 						() => newGroupName,
 						(busy) => (isCreatingGroup = busy),
-						() => (newGroupName = '')
+						() => (newGroupName = ''),
+						(err) => (createGroupError = err)
 					)}
 					class="flex gap-2"
 				>
@@ -290,6 +310,7 @@
 						maxlength="100"
 						placeholder="Group name"
 						bind:value={newGroupName}
+						oninput={() => (createGroupError = '')}
 						class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none placeholder:text-slate-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-200"
 					/>
 					<button
@@ -300,6 +321,9 @@
 						Create group
 					</button>
 				</form>
+				{#if createGroupError}
+					<p class="text-sm font-medium text-red-700" role="alert">{createGroupError}</p>
+				{/if}
 			</section>
 		</div>
 	{/if}
@@ -307,9 +331,9 @@
 	<div class="grid gap-16 sm:gap-24">
 		<section class="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
 			<div>
-				<h2 class="text-4xl font-bold tracking-tight text-balance text-slate-900 sm:text-5xl">
+				<h1 class="text-4xl font-bold tracking-tight text-balance text-slate-900 sm:text-5xl">
 					Stop guessing which way is faster.
-				</h2>
+				</h1>
 				<p class="mt-4 max-w-xl text-lg text-pretty text-slate-600">
 					Time the routes you actually drive, and let the averages settle it. It's just saveable
 					timers — the most boring, most honest way to find your fastest commute.

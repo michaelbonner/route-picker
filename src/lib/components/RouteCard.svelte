@@ -15,6 +15,7 @@
 	} from '#lib/geo.js';
 	import type { Route, RouteGroup, Trip } from '#lib/server/db/schema.js';
 	import { formatDuration, formatTripDate, getRouteStats, tripSeconds } from '#lib/stats.js';
+	import { tripTimers } from '#lib/trip-timer.svelte.js';
 	import type { Location } from '#lib/types.js';
 	import { slide } from 'svelte/transition';
 
@@ -33,6 +34,7 @@
 	// Inline editing state management
 	let isEditing = $state(false);
 	let editingName = $state('');
+	let optimisticName = $state<string | null>(null);
 	let isSubmitting = $state(false);
 	let editError = $state('');
 	let editInput = $state<HTMLInputElement>();
@@ -46,6 +48,16 @@
 	let pinError = $state('');
 	let savingPin = $state(false);
 	let moveForm = $state<HTMLFormElement>();
+
+	// Inline two-step delete confirmations (replacing native window.confirm)
+	let confirmingRouteDelete = $state(false);
+	let isDeletingRoute = $state(false);
+	let confirmingTripDeleteId = $state<number | null>(null);
+	let isDeletingTripId = $state<number | null>(null);
+	let actionError = $state('');
+
+	const displayName = $derived(optimisticName ?? route.name);
+	const activeTimer = $derived(tripTimers.get(route.id));
 
 	const isValidLocation = (loc: unknown): loc is Location => {
 		if (!loc || typeof loc !== 'object') return false;
@@ -79,6 +91,13 @@
 				}
 	);
 	let stopRadius = $derived(route.stopRadius ?? DEFAULT_STOP_RADIUS_METERS);
+
+	$effect(() => {
+		if (optimisticName !== null && route.name === optimisticName) {
+			optimisticName = null;
+		}
+	});
+
 	const setStopPin = async (point: Point | null) => {
 		if (savingPin) return;
 		savingPin = true;
@@ -107,20 +126,40 @@
 		if (saved) void invalidateAll();
 	};
 
-	const deleteRoute = async () => {
-		if (!confirm(`Delete "${route.name}"?`)) return;
-		if (await postAction('deleteRoute', { id: route.id })) await invalidateAll();
+	const confirmDeleteRoute = async () => {
+		if (isDeletingRoute) return;
+		isDeletingRoute = true;
+		actionError = '';
+		const deleted = await postAction('deleteRoute', { id: route.id });
+		isDeletingRoute = false;
+		if (deleted) {
+			confirmingRouteDelete = false;
+			tripTimers.discard(route.id);
+			await invalidateAll();
+		} else {
+			actionError = 'Could not delete this route. Try again.';
+		}
 	};
 
-	const deleteTrip = async (trip: Trip) => {
-		if (!confirm(`Delete the trip from ${formatTripDate(trip.startTime, trip.endTime)}?`)) return;
-		if (await postAction('deleteTrip', { id: trip.id })) await invalidateAll();
+	const confirmDeleteTrip = async (trip: Trip) => {
+		if (isDeletingTripId !== null) return;
+		isDeletingTripId = trip.id;
+		actionError = '';
+		const deleted = await postAction('deleteTrip', { id: trip.id });
+		isDeletingTripId = null;
+		if (deleted) {
+			confirmingTripDeleteId = null;
+			await invalidateAll();
+		} else {
+			actionError = 'Could not delete this trip. Try again.';
+		}
 	};
 
 	// Inline editing methods
 	const startEdit = () => {
 		isEditing = true;
-		editingName = route.name;
+		confirmingRouteDelete = false;
+		editingName = displayName;
 		editError = '';
 		statusAnnouncement =
 			'Edit mode activated. Type new route name and press Enter to save or Escape to cancel.';
@@ -161,46 +200,29 @@
 	};
 
 	const saveEdit = async () => {
-		// Validate the route name before submission
 		const validationError = validateRouteName(editingName);
 		if (validationError) {
 			editError = validationError;
-			// Auto-dismiss error after 3 seconds
-			setTimeout(() => {
-				if (editError === validationError) {
-					editError = '';
-				}
-			}, 3000);
 			return;
 		}
 
-		// Submit the form programmatically
 		if (editForm) {
 			editForm.requestSubmit();
 		}
 	};
 
 	// Form submission handler using SvelteKit's enhance
-	const handleFormSubmit = () => {
-		// Validate before submission
+	const handleFormSubmit = ({ formData, cancel }: { formData: FormData; cancel: () => void }) => {
 		const validationError = validateRouteName(editingName);
 		if (validationError) {
 			editError = validationError;
-			// Auto-dismiss validation error after 3 seconds
-			setTimeout(() => {
-				if (editError === validationError) {
-					editError = '';
-				}
-			}, 3000);
+			cancel();
 			return;
 		}
 
-		// Store original name for proper fallback on errors
-		const originalName = route.name;
 		const trimmedName = editingName.trim();
-
-		// Optimistic UI update - immediately show the new name
-		route.name = trimmedName;
+		formData.set('newName', trimmedName);
+		optimisticName = trimmedName;
 		isSubmitting = true;
 		editError = '';
 
@@ -216,12 +238,10 @@
 		}) => {
 			try {
 				if (result.type === 'success') {
-					// Success - exit edit mode and invalidate data
 					isEditing = false;
 					editingName = '';
 					statusAnnouncement = `Route name successfully updated to "${trimmedName}".`;
 
-					// Return focus to the edit button after successful save
 					setTimeout(() => {
 						if (editButton) {
 							editButton.focus();
@@ -230,63 +250,27 @@
 
 					await update();
 				} else if (result.type === 'failure') {
-					// Revert optimistic update on server error
-					route.name = originalName;
+					optimisticName = null;
 					const errorMessage = (result.data?.error as string) || 'Failed to update route name';
 					editError = errorMessage;
 					statusAnnouncement = `Error: ${errorMessage}`;
-
-					// Auto-dismiss error after 5 seconds and reset state
-					setTimeout(() => {
-						if (editError === errorMessage) {
-							editError = '';
-							cancelEdit();
-						}
-					}, 5000);
 				} else if (result.type === 'error') {
-					// Revert optimistic update on unexpected errors
-					route.name = originalName;
+					optimisticName = null;
 					const errorMessage = 'An unexpected error occurred';
 					editError = errorMessage;
 					statusAnnouncement = `Error: ${errorMessage}`;
-
-					// Auto-dismiss error after 5 seconds and reset state
-					setTimeout(() => {
-						if (editError === errorMessage) {
-							editError = '';
-							cancelEdit();
-						}
-					}, 5000);
 				} else {
-					// Revert optimistic update on other result types
-					route.name = originalName;
+					optimisticName = null;
 					const errorMessage = 'Failed to update route name';
 					editError = errorMessage;
 					statusAnnouncement = `Error: ${errorMessage}`;
-
-					// Auto-dismiss error after 5 seconds and reset state
-					setTimeout(() => {
-						if (editError === errorMessage) {
-							editError = '';
-							cancelEdit();
-						}
-					}, 5000);
 				}
 			} catch (error) {
 				console.error('Error updating route name:', error);
-				// Revert optimistic update on network error
-				route.name = originalName;
+				optimisticName = null;
 				const errorMessage = 'Network error occurred';
 				editError = errorMessage;
 				statusAnnouncement = `Error: ${errorMessage}`;
-
-				// Auto-dismiss error after 5 seconds and reset state
-				setTimeout(() => {
-					if (editError === errorMessage) {
-						editError = '';
-						cancelEdit();
-					}
-				}, 5000);
 			} finally {
 				isSubmitting = false;
 			}
@@ -305,7 +289,6 @@
 
 	// Real-time validation as user types
 	const handleInput = () => {
-		// Clear previous validation errors when user starts typing
 		if (editError && editError.includes('cannot be empty')) {
 			editError = '';
 		}
@@ -318,7 +301,6 @@
 		}, 1000);
 	};
 
-	// Watch for status announcements and clear them
 	$effect(() => {
 		if (statusAnnouncement) {
 			clearStatusAnnouncement();
@@ -327,7 +309,7 @@
 </script>
 
 <article
-	class="flex flex-col gap-4 rounded-2xl border bg-white p-4 shadow-sm sm:p-5 {props.isFastest
+	class="flex flex-col gap-3.5 rounded-2xl border bg-white p-4 shadow-sm sm:p-5 {props.isFastest
 		? 'border-emerald-300 ring-1 ring-emerald-300'
 		: 'border-slate-200'}"
 	aria-labelledby="route-{route.id}-heading"
@@ -361,6 +343,7 @@
 						use:enhance={handleFormSubmit}
 						bind:this={editForm}
 						aria-label="Edit route name form"
+						class="grid gap-2"
 					>
 						<input type="hidden" name="routeId" value={route.id} />
 						<input
@@ -369,7 +352,7 @@
 							bind:value={editingName}
 							onkeydown={handleKeydown}
 							oninput={handleInput}
-							class="w-full rounded-lg border bg-white px-2 py-1 text-lg font-semibold transition-colors outline-none focus:ring-2 {editError
+							class="w-full rounded-lg border bg-white px-2.5 py-1.5 text-base font-semibold transition-colors outline-none focus:ring-2 {editError
 								? 'border-red-500 focus:ring-red-200'
 								: 'border-teal-500 focus:ring-teal-200'}"
 							disabled={isSubmitting}
@@ -383,7 +366,24 @@
 								: `route-${route.id}-instructions`}
 							aria-invalid={editError ? 'true' : 'false'}
 						/>
-						<p id="route-{route.id}-instructions" class="mt-1 text-xs font-normal text-slate-500">
+						<div class="flex items-center gap-2">
+							<button
+								type="submit"
+								class="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50"
+								disabled={isSubmitting}
+							>
+								Save
+							</button>
+							<button
+								type="button"
+								class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+								onclick={cancelEdit}
+								disabled={isSubmitting}
+							>
+								Cancel
+							</button>
+						</div>
+						<p id="route-{route.id}-instructions" class="sr-only">
 							Press Enter to save changes or Escape to cancel editing
 						</p>
 					</form>
@@ -393,12 +393,12 @@
 						bind:this={editButton}
 						class="group -mx-1 inline-flex max-w-full items-start gap-1.5 rounded-md px-1 text-left transition-colors hover:text-teal-700 focus-visible:outline-2 focus-visible:outline-teal-600"
 						disabled={isSubmitting}
-						aria-label="Edit route name: {route.name}. Click to start editing."
+						aria-label="Edit route name: {displayName}. Click to start editing."
 						title="Rename route"
 					>
-						<span class="break-words">{route.name}</span>
+						<span class="break-words">{displayName}</span>
 						<svg
-							class="mt-1 size-4 shrink-0 text-slate-300 transition-colors group-hover:text-teal-600"
+							class="mt-1 size-4 shrink-0 text-slate-500 transition-colors group-hover:text-teal-600"
 							viewBox="0 0 20 20"
 							fill="currentColor"
 							aria-hidden="true"
@@ -415,11 +415,16 @@
 			</h3>
 		</div>
 
-		{#if route.trips.length === 0}
+		{#if !isEditing}
 			<button
-				class="-m-1 rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500"
-				onclick={deleteRoute}
-				aria-label="Delete route: {route.name}"
+				type="button"
+				class="-m-1 rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-red-500"
+				onclick={() => {
+					confirmingRouteDelete = !confirmingRouteDelete;
+					actionError = '';
+				}}
+				aria-label="Delete route: {displayName}"
+				aria-expanded={confirmingRouteDelete}
 				title="Delete this route"
 			>
 				<svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -433,6 +438,42 @@
 		{/if}
 	</header>
 
+	{#if confirmingRouteDelete}
+		<div
+			class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-950"
+			role="group"
+			aria-label="Confirm deleting route {displayName}"
+		>
+			<p class="font-medium">
+				Delete "{displayName}"{route.trips.length > 0
+					? ` and its ${route.trips.length} saved ${route.trips.length === 1 ? 'trip' : 'trips'}`
+					: ''}{activeTimer
+					? route.trips.length > 0
+						? `, plus its ${activeTimer.endTime === null ? 'running' : 'unsaved'} timer`
+						: ` and its ${activeTimer.endTime === null ? 'running' : 'unsaved'} timer`
+					: ''}?
+			</p>
+			<div class="mt-2.5 flex gap-2">
+				<button
+					type="button"
+					class="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50"
+					onclick={confirmDeleteRoute}
+					disabled={isDeletingRoute}
+				>
+					{isDeletingRoute ? 'Deleting…' : 'Delete route'}
+				</button>
+				<button
+					type="button"
+					class="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+					onclick={() => (confirmingRouteDelete = false)}
+					disabled={isDeletingRoute}
+				>
+					Cancel
+				</button>
+			</div>
+		</div>
+	{/if}
+
 	{#if editError}
 		<div
 			id="route-{route.id}-error"
@@ -445,27 +486,40 @@
 		</div>
 	{/if}
 
+	{#if actionError}
+		<p
+			class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+			role="alert"
+		>
+			{actionError}
+		</p>
+	{/if}
+
 	{#if isSubmitting}
 		<div class="text-sm text-slate-500" role="status" aria-live="polite">Saving...</div>
 	{/if}
 
 	{#if stats.averageSeconds !== null}
-		<dl class="grid grid-cols-3 divide-x divide-slate-100 rounded-xl bg-slate-50 py-2 text-center">
+		<dl
+			class="grid grid-cols-3 divide-x divide-slate-200/80 rounded-xl bg-slate-50 py-2.5 text-center"
+		>
 			<div class="px-2">
-				<dt class="text-xs font-medium tracking-wide text-slate-500 uppercase">Average</dt>
-				<dd class="text-lg font-semibold text-slate-900 tabular-nums">
+				<dt class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Average</dt>
+				<dd class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-950 tabular-nums">
 					{formatDuration(stats.averageSeconds)}
 				</dd>
 			</div>
 			<div class="px-2">
-				<dt class="text-xs font-medium tracking-wide text-slate-500 uppercase">Best</dt>
-				<dd class="text-lg font-semibold text-slate-900 tabular-nums">
+				<dt class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Best</dt>
+				<dd class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums">
 					{formatDuration(stats.bestSeconds ?? 0)}
 				</dd>
 			</div>
 			<div class="px-2">
-				<dt class="text-xs font-medium tracking-wide text-slate-500 uppercase">Trips</dt>
-				<dd class="text-lg font-semibold text-slate-900 tabular-nums">{stats.tripCount}</dd>
+				<dt class="text-[11px] font-semibold tracking-wider text-slate-500 uppercase">Trips</dt>
+				<dd class="mt-0.5 font-mono text-xl font-bold tracking-tight text-slate-900 tabular-nums">
+					{stats.tripCount}
+				</dd>
 			</div>
 		</dl>
 	{:else}
@@ -474,99 +528,33 @@
 		</p>
 	{/if}
 
-	<Timer routeId={route.id} routeName={route.name} {stopPin} {stopRadius} />
-
-	<div class="rounded-xl border border-slate-200 p-3">
-		<div class="flex items-center justify-between gap-2">
-			<div>
-				<p class="text-sm font-semibold text-slate-900">Auto-stop location</p>
-				<p class="text-xs text-slate-600">
-					{stopPin
-						? `Pin set (${stopRadius} m radius) for new trips`
-						: 'Stop the timer when you reach a pin'}
-				</p>
-			</div>
-			<button
-				type="button"
-				class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700"
-				onclick={() => (isPinOpen = !isPinOpen)}
-				aria-expanded={isPinOpen}
-			>
-				{isPinOpen ? 'Close map' : stopPin ? 'Move pin' : 'Set pin'}
-			</button>
-		</div>
-		{#if isPinOpen}
-			<p class="mt-3 text-xs text-slate-600">
-				Tap the destination on the map. The blue circle shows the {stopRadius} m auto-stop area, and red
-				dots show earlier trip ends. Auto-stop works while this page receives location updates.
-			</p>
-			<div class="mt-2 flex flex-wrap items-center justify-between gap-2">
-				<span class="text-xs font-medium text-slate-700">Stop radius</span>
-				<div
-					class="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5"
-					role="group"
-					aria-label="Auto-stop radius"
-				>
-					{#each STOP_RADIUS_OPTIONS as option (option)}
-						<button
-							type="button"
-							class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors {stopRadius ===
-							option
-								? 'bg-slate-900 text-white'
-								: 'text-slate-700 hover:bg-white'}"
-							aria-pressed={stopRadius === option}
-							disabled={savingPin}
-							onclick={() => setStopRadius(option)}
-						>
-							{option} m
-						</button>
-					{/each}
-				</div>
-			</div>
-			{#if stopRadius === 10}
-				<p class="mt-1.5 text-xs text-slate-500">
-					10 m requires a strong GPS signal and may not trigger under heavy cover or indoors.
-				</p>
-			{/if}
-			<div class="mt-2">
-				<StopPinMap trips={route.trips} pin={stopPin} radius={stopRadius} onselect={setStopPin} />
-			</div>
-			{#if savingPin}<p class="mt-2 text-sm text-slate-600" role="status">Saving…</p>{/if}
-			{#if stopPin}<button
-					type="button"
-					class="mt-2 text-sm font-medium text-red-700"
-					onclick={() => setStopPin(null)}
-					disabled={savingPin}
-				>
-					Remove stop pin
-				</button>{/if}
-			{#if pinError}<p role="alert" class="mt-2 text-sm text-red-700">{pinError}</p>{/if}
-		{/if}
-	</div>
+	<Timer routeId={route.id} routeName={displayName} {stopPin} {stopRadius} variant="card" />
 
 	{#if route.trips.length > 0}
 		{#if starts.count > 1 || ends.count > 1}
-			<p class="text-sm text-slate-600">
+			<p class="text-xs leading-relaxed text-slate-600">
 				Recorded points vary from their average:
 				{#if starts.count > 1 && starts.maxMeters !== null}
-					starts up to <strong>
+					starts up to <strong class="font-mono tabular-nums">
 						{formatDistance(starts.maxMeters)}
 					</strong>{/if}{#if starts.count > 1 && ends.count > 1};{/if}
 				{#if ends.count > 1 && ends.maxMeters !== null}
-					ends up to <strong>{formatDistance(ends.maxMeters)}</strong>{/if}. Open trip history to
-				find an outlier.
+					ends up to <strong class="font-mono tabular-nums">
+						{formatDistance(ends.maxMeters)}
+					</strong>{/if}. Open trip history to check for outliers.
 			</p>
 		{/if}
 		<div class="divide-y divide-slate-100 rounded-xl border border-slate-200">
 			<div>
 				<button
+					type="button"
 					class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
 					onclick={() => (isTripsOpen = !isTripsOpen)}
 					aria-expanded={isTripsOpen}
 				>
-					<span>Trip history</span>
+					<span>Trip history ({route.trips.length})</span>
 					<svg
-						class="size-4 text-slate-400 transition-transform duration-200 {isTripsOpen
+						class="size-4 text-slate-500 transition-transform duration-200 {isTripsOpen
 							? 'rotate-180'
 							: ''}"
 						viewBox="0 0 20 20"
@@ -585,42 +573,75 @@
 					<ul transition:slide class="max-h-72 divide-y divide-slate-100 overflow-auto">
 						{#each route.trips as trip, index (trip.id)}
 							{@const seconds = tripSeconds(trip)}
-							<li class="flex items-center gap-2 py-1.5 pr-1.5 pl-3 text-sm">
-								<span class="min-w-0 flex-1 text-slate-600">
-									{formatTripDate(trip.startTime, trip.endTime)}
-									<span class="block text-xs text-slate-500">
-										Start {starts.offsets[index] === null
-											? 'unknown'
-											: formatDistance(starts.offsets[index]) + ' from average'} · End {ends
-											.offsets[index] === null
-											? 'unknown'
-											: formatDistance(ends.offsets[index]) + ' from average'}
+							<li class="py-1.5 pr-1.5 pl-3 text-sm">
+								<div class="flex items-center gap-2">
+									<span class="min-w-0 flex-1 text-slate-700">
+										{formatTripDate(trip.startTime, trip.endTime)}
+										<span class="block text-xs text-slate-500">
+											Start {starts.offsets[index] === null
+												? 'unknown'
+												: formatDistance(starts.offsets[index]) + ' from average'} · End {ends
+												.offsets[index] === null
+												? 'unknown'
+												: formatDistance(ends.offsets[index]) + ' from average'}
+										</span>
 									</span>
-								</span>
-								{#if seconds !== null}
-									{#if seconds === stats.bestSeconds && stats.tripCount > 1}
-										<span
-											class="rounded-full bg-emerald-100 px-1.5 text-xs font-medium text-emerald-800"
-										>
-											Best
+									{#if seconds !== null}
+										{#if seconds === stats.bestSeconds && stats.tripCount > 1}
+											<span
+												class="rounded-full bg-emerald-100 px-1.5 text-xs font-medium text-emerald-800"
+											>
+												Best
+											</span>
+										{/if}
+										<span class="font-mono font-semibold text-slate-900 tabular-nums">
+											{formatDuration(seconds)}
 										</span>
 									{/if}
-									<span class="font-medium text-slate-900 tabular-nums">
-										{formatDuration(seconds)}
-									</span>
+									<button
+										type="button"
+										class="rounded-md p-1.5 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600"
+										onclick={() =>
+											(confirmingTripDeleteId =
+												confirmingTripDeleteId === trip.id ? null : trip.id)}
+										aria-label="Delete trip from {formatTripDate(trip.startTime, trip.endTime)}"
+										aria-expanded={confirmingTripDeleteId === trip.id}
+										title="Delete this trip"
+									>
+										<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+											<path
+												d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"
+											/>
+										</svg>
+									</button>
+								</div>
+								{#if confirmingTripDeleteId === trip.id}
+									<div
+										class="mt-2 flex items-center justify-between gap-2 rounded-lg bg-red-50 px-2.5 py-1.5 text-xs text-red-900"
+										role="group"
+										aria-label="Confirm deleting trip"
+									>
+										<span>Delete this trip?</span>
+										<div class="flex gap-1.5">
+											<button
+												type="button"
+												class="rounded-md bg-red-600 px-2.5 py-1 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+												onclick={() => confirmDeleteTrip(trip)}
+												disabled={isDeletingTripId === trip.id}
+											>
+												{isDeletingTripId === trip.id ? 'Deleting…' : 'Delete'}
+											</button>
+											<button
+												type="button"
+												class="rounded-md border border-red-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
+												onclick={() => (confirmingTripDeleteId = null)}
+												disabled={isDeletingTripId === trip.id}
+											>
+												Cancel
+											</button>
+										</div>
+									</div>
 								{/if}
-								<button
-									class="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
-									onclick={() => deleteTrip(trip)}
-									aria-label="Delete trip from {formatTripDate(trip.startTime, trip.endTime)}"
-									title="Delete this trip"
-								>
-									<svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-										<path
-											d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"
-										/>
-									</svg>
-								</button>
 							</li>
 						{/each}
 					</ul>
@@ -630,13 +651,14 @@
 			{#if hasLocationData}
 				<div>
 					<button
+						type="button"
 						class="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
 						onclick={() => (isMapOpen = !isMapOpen)}
 						aria-expanded={isMapOpen}
 					>
 						<span>Map of trips</span>
 						<svg
-							class="size-4 text-slate-400 transition-transform duration-200 {isMapOpen
+							class="size-4 text-slate-500 transition-transform duration-200 {isMapOpen
 								? 'rotate-180'
 								: ''}"
 							viewBox="0 0 20 20"
@@ -661,28 +683,99 @@
 		</div>
 	{/if}
 
-	{#if props.groups && props.groups.length > 0}
-		<form
-			method="POST"
-			action="?/moveRouteToGroup"
-			use:enhance
-			bind:this={moveForm}
-			class="mt-auto flex items-center gap-2 text-sm text-slate-500"
-		>
-			<input type="hidden" name="routeId" value={route.id} />
-			<label for="route-{route.id}-group">Group</label>
-			<select
-				id="route-{route.id}-group"
-				name="groupId"
-				class="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white py-1.5 pr-8 pl-2 text-sm text-slate-700"
-				onchange={() => moveForm?.requestSubmit()}
-				value={route.routeGroupId ?? ''}
+	<footer class="mt-auto grid gap-2.5 border-t border-slate-100 pt-3">
+		<div class="flex items-center justify-between gap-2">
+			<div class="min-w-0">
+				<p class="text-xs font-semibold text-slate-700">Auto-stop</p>
+				<p class="truncate text-xs text-slate-500">
+					{stopPin
+						? `Pin set (${stopRadius} m radius) for new trips`
+						: 'Stop the timer when you reach a pin'}
+				</p>
+			</div>
+			<button
+				type="button"
+				class="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-teal-700 transition-colors hover:bg-teal-50 focus-visible:outline-2 focus-visible:outline-teal-600"
+				onclick={() => (isPinOpen = !isPinOpen)}
+				aria-expanded={isPinOpen}
 			>
-				<option value="">No group</option>
-				{#each props.groups as group (group.id)}
-					<option value={group.id}>{group.name}</option>
-				{/each}
-			</select>
-		</form>
-	{/if}
+				{isPinOpen ? 'Close map' : stopPin ? 'Move pin' : 'Set pin'}
+			</button>
+		</div>
+
+		{#if isPinOpen}
+			<div class="grid gap-2 pt-1">
+				<p class="text-xs text-slate-600">
+					Tap the destination on the map. The blue circle shows the {stopRadius} m auto-stop area, and
+					red dots show earlier trip ends. Auto-stop works while this page receives location updates.
+				</p>
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<span class="text-xs font-medium text-slate-700">Stop radius</span>
+					<div
+						class="inline-flex rounded-lg border border-slate-300 bg-slate-50 p-0.5"
+						role="group"
+						aria-label="Auto-stop radius"
+					>
+						{#each STOP_RADIUS_OPTIONS as option (option)}
+							<button
+								type="button"
+								class="rounded-md px-2.5 py-1 text-xs font-medium transition-colors {stopRadius ===
+								option
+									? 'bg-slate-900 text-white'
+									: 'text-slate-700 hover:bg-white'}"
+								aria-pressed={stopRadius === option}
+								disabled={savingPin}
+								onclick={() => setStopRadius(option)}
+							>
+								{option} m
+							</button>
+						{/each}
+					</div>
+				</div>
+				{#if stopRadius === 10}
+					<p class="text-xs text-slate-500">
+						10 m requires a strong GPS signal and may not trigger under heavy cover or indoors.
+					</p>
+				{/if}
+				<StopPinMap trips={route.trips} pin={stopPin} radius={stopRadius} onselect={setStopPin} />
+				{#if savingPin}<p class="text-xs text-slate-600" role="status">Saving…</p>{/if}
+				{#if stopPin}
+					<button
+						type="button"
+						class="justify-self-start text-xs font-medium text-red-700 hover:underline"
+						onclick={() => setStopPin(null)}
+						disabled={savingPin}
+					>
+						Remove stop pin
+					</button>
+				{/if}
+				{#if pinError}<p role="alert" class="text-xs font-medium text-red-700">{pinError}</p>{/if}
+			</div>
+		{/if}
+
+		{#if props.groups && props.groups.length > 0}
+			<form
+				method="POST"
+				action="?/moveRouteToGroup"
+				use:enhance
+				bind:this={moveForm}
+				class="flex items-center justify-between gap-2 text-xs text-slate-500"
+			>
+				<input type="hidden" name="routeId" value={route.id} />
+				<label for="route-{route.id}-group" class="font-medium text-slate-600">Group</label>
+				<select
+					id="route-{route.id}-group"
+					name="groupId"
+					class="min-w-0 max-w-48 flex-1 rounded-lg border border-slate-200 bg-slate-50 py-1 pr-7 pl-2 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 focus:border-teal-500 focus:bg-white focus:outline-none"
+					onchange={() => moveForm?.requestSubmit()}
+					value={route.routeGroupId ?? ''}
+				>
+					<option value="">No group</option>
+					{#each props.groups as group (group.id)}
+						<option value={group.id}>{group.name}</option>
+					{/each}
+				</select>
+			</form>
+		{/if}
+	</footer>
 </article>

@@ -96,13 +96,30 @@ export const actions = {
 		});
 		return { success: true };
 	},
-	deleteRoute: async ({ request }: { request: Request }) => {
+	deleteRoute: async ({ request, locals }: { request: Request; locals: App.Locals }) => {
 		const data = await request.formData();
 		const idToDelete = data.get('id');
 		if (!idToDelete) {
 			return { success: false, error: 'No route id provided' };
 		}
-		await db.delete(route).where(eq(route.id, +idToDelete));
+		const userId = locals.session?.userId;
+		if (!userId) {
+			return { success: false, error: 'Unauthorized' };
+		}
+		const routeId = Number(idToDelete);
+		if (!Number.isSafeInteger(routeId) || routeId <= 0) {
+			return { success: false, error: 'Invalid route id' };
+		}
+		const existing = await db.query.route.findFirst({
+			where: and(eq(route.id, routeId), eq(route.userId, userId))
+		});
+		if (!existing) {
+			return { success: false, error: 'Route not found' };
+		}
+		await db.transaction(async (tx) => {
+			await tx.delete(trip).where(eq(trip.routeId, routeId));
+			await tx.delete(route).where(and(eq(route.id, routeId), eq(route.userId, userId)));
+		});
 		return { success: true };
 	},
 	postTrip: async ({ request }: { request: Request }) => {
@@ -308,8 +325,10 @@ export const actions = {
 		if (!session?.userId) return fail(401, { error: 'Unauthorized' });
 
 		const id = data.get('id');
-		const name = data.get('name') as string;
+		const rawName = data.get('name');
+		const name = typeof rawName === 'string' ? rawName.trim() : '';
 		if (!id || !name) return fail(400, { error: 'ID and name are required' });
+		if (name.length > 100) return fail(400, { error: 'Name too long' });
 
 		// Verify ownership
 		const group = await db.query.routeGroup.findFirst({

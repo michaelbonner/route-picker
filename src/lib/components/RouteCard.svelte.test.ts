@@ -515,6 +515,35 @@ describe('RouteCard editing functionality', () => {
 			expect(deleteButton).toBeInTheDocument();
 		});
 
+		it('shows Save and Cancel buttons in inline rename mode', async () => {
+			render(RouteCard, { route: mockRoute });
+
+			await user.click(screen.getByRole('button', { name: /edit route name: test route/i }));
+
+			expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+			const cancelButton = screen.getByRole('button', { name: 'Cancel' });
+			expect(cancelButton).toBeInTheDocument();
+
+			await user.click(cancelButton);
+			expect(
+				screen.getByRole('button', { name: /edit route name: test route/i })
+			).toBeInTheDocument();
+		});
+
+		it('allows deleting a route with trips behind an inline trip-count confirmation', async () => {
+			render(RouteCard, { route: mockRoute });
+
+			await user.click(screen.getByRole('button', { name: /delete route: test route/i }));
+
+			expect(
+				screen.getByRole('group', { name: /confirm deleting route test route/i })
+			).toHaveTextContent('Delete "Test Route" and its 1 saved trip?');
+			expect(screen.getByRole('button', { name: 'Delete route' })).toBeInTheDocument();
+
+			await user.click(screen.getByRole('button', { name: 'Cancel' }));
+			expect(screen.queryByRole('button', { name: 'Delete route' })).not.toBeInTheDocument();
+		});
+
 		it('should disable edit button during submission', async () => {
 			// Mock delayed response
 			vi.stubGlobal(
