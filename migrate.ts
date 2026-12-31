@@ -76,17 +76,25 @@ function describe(err: unknown): string {
 	return String(root);
 }
 
+// An AggregateError only bundles per-address connect attempts, before any
+// Postgres traffic, so it can't hide a SQL or auth failure: retry if any
+// address failed transiently. E.g. where IPv6 is disabled, `::1` fails with
+// EAFNOSUPPORT while 127.0.0.1 is ECONNREFUSED because Postgres is starting.
 function isTransient(err: unknown): boolean {
 	const root = rootCause(err);
 	const subs = subErrors(root);
-	if (subs) return subs.every(isTransient);
+	if (subs) return subs.some(isTransient);
 	const code = (root as { code?: unknown } | null)?.code;
 	if (typeof code === 'string') return TRANSIENT_CODES.has(code);
 	return root instanceof Error && TRANSIENT_MESSAGES.some((m) => root.message.includes(m));
 }
 
-// DrizzleQueryError carries the SQL that failed in `.query`.
+// DrizzleQueryError carries the SQL that failed in `.query`. Skipped for
+// connection, auth and missing-database errors (SQLSTATE classes 08 and 28,
+// and 3D000), which say nothing about a statement.
 function failedQuery(err: unknown): string | undefined {
+	const code = (rootCause(err) as { code?: unknown } | null)?.code;
+	if (typeof code === 'string' && (/^(08|28)/.test(code) || code === '3D000')) return undefined;
 	const query = (err as { query?: unknown } | null)?.query;
 	return typeof query === 'string' && query ? query : undefined;
 }
@@ -111,12 +119,23 @@ const deadline = Date.now() + MAX_WAIT_MS;
 for (let attempt = 1; ; attempt++) {
 	// Keep the last attempt from running past the overall deadline.
 	const connectionTimeoutMillis = Math.max(1_000, Math.min(10_000, deadline - Date.now()));
-	const client = new pg.Client({ connectionString: url, connectionTimeoutMillis });
-	// Silence "schema drizzle already exists, skipping" NOTICE dumps.
-	client.on('notice', () => {});
-	// A server-side disconnect also surfaces through the pending query's
-	// rejection; without a listener the 'error' event would crash the process.
-	client.on('error', () => {});
+	// keepAlive: connectionTimeoutMillis only covers connect(); TCP keepalive
+	// turns a connection that silently dies mid-migration into an error.
+	const client = new pg.Client({
+		connectionString: url,
+		connectionTimeoutMillis,
+		keepAlive: true,
+		keepAliveInitialDelayMillis: 10_000
+	});
+	// When the connection breaks (a reset socket, or 57P01 while Postgres
+	// restarts), pg emits the cause as an 'error' event, then rejects every later
+	// query, drizzle's rollback included, with "Client has encountered a
+	// connection error and is not queryable". Keep that first cause to classify
+	// and log. The listener also stops the event from crashing the process.
+	let connectionError: unknown;
+	client.on('error', (err) => {
+		connectionError ??= err;
+	});
 	try {
 		await client.connect();
 		await migrate(drizzle(client), { migrationsFolder: './drizzle' });
@@ -124,14 +143,21 @@ for (let attempt = 1; ; attempt++) {
 		// Migrations are committed; don't let a stalled socket close block boot.
 		await endWithin(client, 5_000);
 		process.exit(0);
-	} catch (err) {
+	} catch (caught) {
 		await endWithin(client, 1_000);
+		const err = connectionError ?? caught;
 		if (isTransient(err) && Date.now() + RETRY_DELAY_MS < deadline) {
 			console.warn(
 				`[migrate] database not reachable (attempt ${attempt}): ${describe(err)}; retrying in ${RETRY_DELAY_MS / 1000}s`
 			);
 			await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
 			continue;
+		}
+		if (isTransient(err)) {
+			console.error(
+				`[migrate] failed: database still not reachable after ${attempt} attempts: ${describe(err)}`
+			);
+			process.exit(1);
 		}
 		console.error(`[migrate] failed: ${describe(err)}`);
 		const query = failedQuery(err);
