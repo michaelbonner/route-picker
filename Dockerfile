@@ -22,9 +22,8 @@ FROM ${BUN_IMAGE} AS build
 WORKDIR /app
 
 # Install dependencies first so this layer caches unless the lockfile moves.
-# devDependencies are needed both for the build (vite, svelte, tailwind) and at
-# runtime (drizzle-kit runs the migrations on start), so this is deliberately
-# not a --production install.
+# devDependencies are needed for the build (vite, svelte, tailwind), so this is
+# deliberately not a --production install.
 #
 # --ignore-scripts: nothing here needs a postinstall, and it also skips the root
 # `prepare` (`svelte-kit sync`), which the Vite plugin re-runs during the build.
@@ -47,9 +46,8 @@ RUN DATABASE_URL=postgres://build:build@127.0.0.1:5432/build \
 # binaries resolved during install are still the right ones.
 #
 # The whole /app tree is carried over rather than just build/: SvelteKit
-# externalizes dependencies from the server bundle, and `drizzle-kit migrate`
-# needs drizzle/, drizzle.config.ts and the schema — with drizzle-kit itself
-# being a devDependency.
+# externalizes dependencies from the server bundle, and migrate.ts (run on
+# start) needs drizzle/ plus drizzle-orm and pg from node_modules.
 # =====================================================================
 FROM ${BUN_IMAGE} AS runtime
 WORKDIR /app
@@ -61,7 +59,7 @@ ENV NODE_ENV=production \
 
 # The base image ships an unprivileged `bun` user (uid/gid 1000) but still
 # defaults to root. Copy the tree with that ownership and drop to it, so neither
-# the drizzle-kit migration nor the server runs with root inside the container.
+# the migration nor the server runs with root inside the container.
 # Ownership matters as well as the USER: bun writes into node_modules/.cache.
 COPY --from=build --chown=bun:bun /app ./
 USER bun
@@ -71,7 +69,8 @@ EXPOSE 3000
 # Runtime config (DATABASE_URL, AUTH_SECRET, BETTER_AUTH_URL, GITHUB_*,
 # GOOGLE_*, ...) is injected by Dokploy as container env vars.
 #
-# `start` = `bun run db:migrate && bun run build/index.js`, exactly as before. A
+# `start` = `bun ./migrate.ts && bun run build/index.js`. migrate.ts retries for
+# up to 90s while Postgres is unreachable, logging the real error each time. A
 # failed migration exits non-zero before the server binds, so the new container
 # never becomes healthy and Dokploy keeps the previous one serving.
 CMD ["bun", "run", "start"]

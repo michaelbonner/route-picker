@@ -21,8 +21,9 @@ bunfig.toml
 !.env.example
 
 # Infra & tooling that runs in CI or locally, never in the image.
-# NOTE: drizzle/ and drizzle.config.ts deliberately stay — `bun run start`
-# migrates on boot. scripts/dokploy-preview.mjs only ever runs on a runner.
+# NOTE: drizzle/ and migrate.ts deliberately stay: `bun run start` migrates on
+# boot. drizzle.config.ts stays too, for `bun run db:migrate` (drizzle-kit).
+# scripts/dokploy-preview.mjs only ever runs on a runner.
 scripts
 docker-compose.yml
 compose.yaml

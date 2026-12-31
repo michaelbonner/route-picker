@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **Dev server:** `bun run dev`
 - **Build:** `bun run build` (runs Vite under Bun — `@sveltejs/adapter-bun` requires it — and writes the server to `build/`)
-- **Start production:** `bun run start` (runs `db:migrate`, then `bun run build/index.js`)
+- **Start production:** `bun run start` (runs `migrate.ts`, then `bun run build/index.js`). `migrate.ts` applies `drizzle/` with drizzle-orm's node-postgres migrator, retrying for up to 90s while Postgres is unreachable; it uses the same tracking table as `db:migrate` (drizzle-kit), which stays for local use
 - **Type check:** `bun run check`
 - **Lint:** `bun run lint` (prettier + eslint)
 - **Format:** `bun run format`
