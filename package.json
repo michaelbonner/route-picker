@@ -6,7 +6,7 @@
 		"dev": "vite dev",
 		"build": "bun --bun vite build",
 		"preview": "vite preview",
-		"start": "bun run db:migrate && bun run build/index.js",
+		"start": "bun ./migrate.ts && bun run build/index.js",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test": "vitest run",
