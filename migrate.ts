@@ -32,6 +32,8 @@ const TRANSIENT_CODES = new Set([
 	'EADDRNOTAVAIL',
 	'EPIPE',
 	'ECONNABORTED',
+	'08001', // sqlclient_unable_to_establish_sqlconnection, e.g. from a pooler
+	'08006', // connection_failure, e.g. a pooler whose Postgres is restarting
 	'57P01', // admin_shutdown: Postgres is stopping (restart / image upgrade)
 	'57P02', // crash_shutdown
 	'57P03', // cannot_connect_now: the database system is starting up
@@ -89,12 +91,15 @@ function isTransient(err: unknown): boolean {
 	return root instanceof Error && TRANSIENT_MESSAGES.some((m) => root.message.includes(m));
 }
 
-// DrizzleQueryError carries the SQL that failed in `.query`. Skipped for
-// connection, auth and missing-database errors (SQLSTATE classes 08 and 28,
-// and 3D000), which say nothing about a statement.
+// DrizzleQueryError carries the SQL that failed in `.query`. Only for errors
+// Postgres itself returned (pg.DatabaseError), and not connection, auth or
+// missing-database ones (SQLSTATE classes 08 and 28, and 3D000): those, and
+// socket errors mid-migration, say nothing about the statement.
 function failedQuery(err: unknown): string | undefined {
-	const code = (rootCause(err) as { code?: unknown } | null)?.code;
-	if (typeof code === 'string' && (/^(08|28)/.test(code) || code === '3D000')) return undefined;
+	const root = rootCause(err);
+	if (!(root instanceof pg.DatabaseError)) return undefined;
+	const code = root.code ?? '';
+	if (/^(08|28)/.test(code) || code === '3D000') return undefined;
 	const query = (err as { query?: unknown } | null)?.query;
 	return typeof query === 'string' && query ? query : undefined;
 }
